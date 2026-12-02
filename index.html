@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#17211d" />
+<title>MIXIE — The Modern Nixie Clock</title>
+<style>
+:root{
+  --ink:#17211d;--ink-2:#202d27;--panel:#27352e;--panel-2:#314138;
+  --paper:#f0ede5;--paper-2:#d8d1c2;--muted:#9aa79d;--muted-dark:#667269;
+  --oak:#b68a5d;--oak-light:#d7b889;--brass:#c6a674;--mint:#9edbd2;
+  --line:rgba(222,224,211,.13);--led:#f2a85a;--shadow:0 24px 70px rgba(0,0,0,.32);
+  --radius:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:Inter,"Segoe UI",Arial,sans-serif;line-height:1.55;overflow-x:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+::selection{background:var(--mint);color:var(--ink)}
+.topbar{height:74px;position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,5vw,76px);background:rgba(23,33,29,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--paper)}
+.brand-mark{width:30px;height:30px;border:1px solid var(--brass);border-radius:8px;display:grid;place-items:center;color:var(--brass);font:700 13px Georgia,serif;transform:rotate(45deg)}
+.brand-mark span{transform:rotate(-45deg)}
+.brand-name{font:600 19px/1 Georgia,"Times New Roman",serif;letter-spacing:.11em}
+.brand-sub{font-size:9px;color:var(--muted);letter-spacing:.19em;text-transform:uppercase;margin-top:5px}
+.nav{display:flex;align-items:center;gap:26px}
+.nav a{font-size:12px;color:#c5cec5;text-decoration:none;transition:color .2s}
+.nav a:hover{color:var(--mint)}
+.top-actions{display:flex;gap:9px;align-items:center}
+.btn{border:1px solid var(--line);border-radius:999px;color:var(--paper);background:transparent;padding:10px 16px;font-size:12px;transition:all .2s}
+.btn:hover{border-color:var(--mint);color:var(--mint);transform:translateY(-1px)}
+.btn.primary{background:var(--brass);color:#1b211c;border-color:var(--brass);font-weight:700}
+.btn.primary:hover{background:#dfc59a;color:#1b211c}
+.btn.small{padding:7px 12px;font-size:11px}
+.btn.active{background:rgba(158,219,210,.13);border-color:var(--mint);color:var(--mint)}
+.mobile-menu{display:none}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:var(--brass)}
+.eyebrow:before{content:"";width:23px;height:1px;background:var(--brass)}
+h1,h2,h3,p{margin-top:0}
+h1,h2,.display-font{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.035em}
+h1{font-size:clamp(54px,7vw,100px);line-height:.92;margin:23px 0 18px}
+h2{font-size:clamp(36px,4vw,58px);line-height:1.03;margin:12px 0 20px}
+h3{font-size:19px;font-weight:550;letter-spacing:-.02em}
+.lead{font-size:16px;line-height:1.7;color:#c4cec5;max-width:510px}
+.muted{color:var(--muted)}
+.hero{min-height:calc(100vh - 74px);padding:52px clamp(20px,5vw,76px) 65px;display:grid;grid-template-columns:minmax(320px,.82fr) minmax(520px,1.18fr);gap:30px;align-items:center;position:relative;isolation:isolate}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 74% 44%,rgba(180,137,89,.17),transparent 40%),linear-gradient(112deg,transparent 58%,rgba(255,255,255,.018) 58.2%,transparent 58.4%)}
+.hero-copy{padding:25px 0 30px;max-width:540px}
+.hero-copy h1 span{display:block;color:var(--oak-light);font-size:.36em;letter-spacing:.16em;margin-top:20px;font-family:Inter,"Segoe UI",Arial,sans-serif;font-weight:500;line-height:1.4}
+.hero-note{display:flex;gap:20px;align-items:center;margin-top:31px;color:#b8c2b9;font-size:11px}
+.hero-note .dot{width:5px;height:5px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint)}
+.hero-ctas{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
+.hero-stage{position:relative;min-width:0}
+.stage-topline{display:flex;align-items:center;justify-content:space-between;padding:0 10px 13px;color:var(--muted);font-size:10px;letter-spacing:.13em;text-transform:uppercase}
+.stage-shell{position:relative;border:1px solid rgba(220,204,173,.16);border-radius:28px;background:radial-gradient(ellipse at 54% 60%,#475046 0%,#26342e 43%,#1d2924 76%);height:470px;overflow:hidden;box-shadow:var(--shadow)}
+.stage-shell:before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.05),transparent 35%),radial-gradient(ellipse at 50% 100%,rgba(0,0,0,.35),transparent 52%);pointer-events:none}
+#productCanvas,.stage-shell canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#productCanvas.dragging{cursor:grabbing}
+.stage-controls{position:absolute;bottom:15px;left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.stage-controls>*{pointer-events:auto}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(235,231,214,.15);border-radius:99px;background:rgba(18,27,23,.68);color:#c4cec5;font-size:10px;backdrop-filter:blur(10px)}
+.live-dot{width:6px;height:6px;background:#9edbd2;border-radius:50%;box-shadow:0 0 9px #9edbd2}
+.view-buttons{display:flex;gap:5px}
+.view-buttons .btn{background:rgba(18,27,23,.68);padding:7px 10px;font-size:10px}
+.stage-caption{display:flex;justify-content:space-between;padding:12px 5px 0;color:#9da99f;font-size:10px}
+.scroll-cue{position:absolute;bottom:23px;left:clamp(20px,5vw,76px);font-size:9px;letter-spacing:.17em;color:#849188;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+.scroll-cue:after{content:"";width:42px;height:1px;background:#66736a}
+.section{padding:105px clamp(20px,5vw,76px);border-top:1px solid var(--line)}
+.section-head{max-width:720px;margin-bottom:42px}
+.section-head p{color:#acb8ae;max-width:570px;line-height:1.7}
+.studio-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,.65fr);gap:20px;align-items:stretch}
+.studio-visual{min-width:0}
+.studio-visual .stage-shell{height:550px;border-radius:24px}
+.studio-visual .stage-caption{font-size:11px}
+.control-panel{background:#202d27;border:1px solid var(--line);border-radius:24px;padding:23px;display:flex;flex-direction:column;gap:21px}
+.panel-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.panel-title h3{margin:0;font:400 23px Georgia,serif}
+.kicker{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.15em}
+.clock-card{background:linear-gradient(135deg,#18221d,#2d3b32);border:1px solid rgba(200,177,137,.16);border-radius:17px;padding:18px 18px 15px;position:relative;overflow:hidden}
+.clock-card:after{content:"";position:absolute;width:150px;height:150px;right:-60px;top:-75px;border:1px solid rgba(198,166,116,.15);border-radius:50%;box-shadow:0 0 0 18px rgba(198,166,116,.025),0 0 0 38px rgba(198,166,116,.02)}
+.clock-readout{font:400 42px/1 Georgia,serif;letter-spacing:.04em;color:var(--oak-light);font-variant-numeric:tabular-nums}
+.clock-meta{display:flex;justify-content:space-between;gap:10px;color:#9ba99e;font-size:10px;margin-top:8px}
+.control-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field label{font-size:10px;color:#aab6ab}
+.field input[type=time],.field input[type=number],.field select,.field input[type=text]{background:#17211d;border:1px solid var(--line);border-radius:10px;color:var(--paper);padding:9px 10px;min-width:0;width:100%;font-size:12px}
+.field input[type=range]{width:100%;accent-color:var(--brass)}
+.field input[type=color]{height:38px;width:50px;border:0;background:transparent;padding:0}
+.rule{height:1px;background:var(--line)}
+.panel-section{display:flex;flex-direction:column;gap:11px}
+.panel-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.panel-section-head strong{font-size:12px;font-weight:600}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatch{width:23px;height:23px;border-radius:50%;border:2px solid rgba(255,255,255,.2);padding:0;box-shadow:0 2px 6px rgba(0,0,0,.25);position:relative}
+.swatch[aria-pressed=true]:after{content:"";position:absolute;inset:-5px;border:1px solid var(--paper);border-radius:50%}
+.switch-row{display:flex;gap:7px;flex-wrap:wrap}
+.mini-screen{background:#0b1c21;color:#b8eee2;border:5px solid #6a5842;border-radius:12px;padding:11px;min-height:148px;font:11px/1.5 "Courier New",monospace;box-shadow:inset 0 0 25px rgba(77,202,181,.1),0 6px 12px rgba(0,0,0,.22);position:relative;overflow:hidden}
+.mini-screen:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 4px);pointer-events:none}
+.screen-top{display:flex;justify-content:space-between;color:#8abeb0;font-size:9px;border-bottom:1px solid rgba(158,219,210,.18);padding-bottom:6px;margin-bottom:9px}
+.screen-main{font-size:20px;line-height:1.15;color:#d7fff1;margin:7px 0}
+.screen-sub{font-size:10px;color:#8bb8ac}
+.screen-nav{display:flex;gap:6px;margin-top:12px}
+.screen-nav button{flex:1;padding:8px 4px;border:1px solid var(--line);border-radius:8px;background:#17211d;color:#c5d6cd;font-size:10px}
+.screen-nav button:hover{border-color:var(--mint)}
+.section-dark{background:#1d2924}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:65px;align-items:center}
+.statement{font:400 clamp(30px,4vw,48px)/1.15 Georgia,serif;color:#e5dfd1;max-width:610px}
+.statement em{font-style:normal;color:var(--oak-light)}
+.feature-stack{display:grid;gap:0;border-top:1px solid var(--line)}
+.feature{display:grid;grid-template-columns:45px 1fr;gap:17px;padding:21px 0;border-bottom:1px solid var(--line)}
+.feature-no{font:20px Georgia,serif;color:var(--brass)}
+.feature h3{margin:0 0 6px;font-size:16px}
+.feature p{margin:0;color:#9eaca2;font-size:12px;line-height:1.65}
+.modules-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.module-card{background:#202d27;border:1px solid var(--line);border-radius:18px;padding:19px;min-height:170px;transition:border-color .2s,transform .2s;cursor:pointer;text-align:left;color:inherit}
+.module-card:hover,.module-card.selected{border-color:rgba(158,219,210,.55);transform:translateY(-2px)}
+.module-icon{width:35px;height:35px;border-radius:10px;background:rgba(198,166,116,.12);display:grid;place-items:center;color:var(--brass);font-size:15px;margin-bottom:17px}
+.module-card h3{font-size:15px;margin:0 0 6px}
+.module-card p{color:#9eaca2;font-size:11px;line-height:1.55;margin:0}
+.status-tag{font-size:9px;padding:4px 7px;border-radius:30px;border:1px solid var(--line);color:#bdc9bf;display:inline-block;margin-top:12px}
+.status-tag.planned{border-color:rgba(198,166,116,.3);color:#d8bd8f}
+.status-tag.future{border-color:rgba(158,219,210,.2);color:#a7d6cf}
+.explorer{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(420px,1.2fr);gap:30px;align-items:center}
+.explorer-info{background:#202d27;border:1px solid var(--line);border-radius:20px;padding:23px;min-height:240px}
+.explorer-info h3{font:400 26px Georgia,serif;margin:4px 0 10px}
+.explorer-info p{color:#aab5ac;font-size:13px;line-height:1.7}
+.explorer-info .part-label{color:var(--brass);font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+.part-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.part-list button{border:1px solid var(--line);color:#b9c5bb;background:transparent;border-radius:99px;padding:7px 10px;font-size:10px}
+.part-list button.active{border-color:var(--mint);color:var(--mint);background:rgba(158,219,210,.08)}
+.explode-controls{display:flex;align-items:center;gap:14px;margin-top:18px;color:#b2beb4;font-size:11px}
+.explode-controls input{flex:1;accent-color:var(--brass)}
+.spec-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:30px}
+.spec{padding:18px;border-top:1px solid rgba(198,166,116,.35);background:rgba(255,255,255,.018)}
+.spec strong{display:block;font:23px Georgia,serif;color:var(--oak-light);margin-bottom:5px}
+.spec span{font-size:10px;color:#aab5ac}
+.budget-layout{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:start}
+.budget-bars{display:grid;gap:19px;margin-top:26px}
+.bar-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}
+.bar{height:8px;background:#34443a;border-radius:99px;overflow:hidden}
+.bar>span{display:block;height:100%;background:var(--brass);border-radius:99px}
+.budget-total{display:flex;align-items:baseline;gap:10px;margin-top:26px}
+.budget-total strong{font:44px Georgia,serif;color:var(--oak-light)}
+.budget-total span{font-size:11px;color:#a5b1a7}
+.note{padding:14px 15px;border-left:2px solid var(--brass);background:rgba(198,166,116,.07);font-size:11px;color:#bdc6bd;line-height:1.65;margin-top:20px}
+.cost-table{width:100%;border-collapse:collapse;font-size:11px}
+.cost-table th{text-align:left;color:#99a69d;font-weight:500;padding:10px;border-bottom:1px solid var(--line)}
+.cost-table td{padding:11px 10px;border-bottom:1px solid var(--line);color:#d4d8cf}
+.cost-table td:last-child,.cost-table th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:37px;position:relative}
+.timeline:before{content:"";position:absolute;top:13px;left:0;right:0;height:1px;background:rgba(198,166,116,.4)}
+.timepoint{position:relative;padding:37px 17px 0 0}
+.timepoint:before{content:"";position:absolute;top:7px;left:0;width:12px;height:12px;border-radius:50%;background:#1d2924;border:1px solid var(--brass);box-shadow:0 0 0 5px #1d2924}
+.timepoint strong{font:19px Georgia,serif;color:var(--oak-light);display:block;margin-bottom:7px}
+.timepoint span{font-size:10px;color:#a5b1a7;line-height:1.5;display:block}
+.risk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:26px}
+.risk{border:1px solid var(--line);padding:18px;border-radius:15px;background:#202d27}
+.risk b{font-size:12px;display:block;margin-bottom:7px}
+.risk p{font-size:11px;color:#a4b0a7;margin:0;line-height:1.6}
+.footer{padding:38px clamp(20px,5vw,76px);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:20px;color:#849188;font-size:10px}
+.footer strong{font:18px Georgia,serif;color:var(--oak-light);letter-spacing:.1em}
+.tooltip{position:fixed;z-index:30;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;max-width:280px;background:#111a16;border:1px solid rgba(158,219,210,.3);border-radius:12px;padding:10px 12px;color:#e6e9df;font-size:11px;box-shadow:var(--shadow)}
+.tooltip.show{opacity:1;transform:translateY(0)}
+.pitch-overlay{display:none;position:fixed;inset:0;z-index:50;background:rgba(11,17,14,.97);padding:clamp(18px,4vw,54px);grid-template-rows:auto 1fr auto;gap:18px}
+body.pitching .pitch-overlay{display:grid}
+body.pitching .topbar,body.pitching .handbook-shell{visibility:hidden}
+.pitch-head{display:flex;align-items:center;justify-content:space-between}
+.pitch-title{font:400 24px Georgia,serif;color:var(--oak-light)}
+.pitch-body{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center;max-width:1200px;width:100%;margin:auto}
+.pitch-count{color:var(--brass);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.pitch-body h2{font-size:clamp(42px,6vw,78px);margin:15px 0}
+.pitch-body p{color:#aeb9af;max-width:530px;font-size:16px;line-height:1.8}
+.pitch-side{height:min(57vh,450px);border:1px solid var(--line);border-radius:25px;background:radial-gradient(ellipse at 50% 60%,#3e4b40,#1c2923 70%);overflow:hidden}
+.pitch-side canvas{width:100%;height:100%}
+.pitch-foot{display:flex;align-items:center;justify-content:space-between}
+.pitch-dots{display:flex;gap:7px}
+.pitch-dots button{width:7px;height:7px;border-radius:20px;border:0;background:#435248;padding:0}
+.pitch-dots button.active{width:23px;background:var(--brass)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:#d6c49d;color:#1a211c;padding:11px 17px;border-radius:99px;font-size:11px;z-index:80;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
+@media(max-width:1050px){.hero{grid-template-columns:1fr;gap:20px;padding-top:38px}.hero-copy{max-width:720px}.hero-stage{max-width:850px;width:100%;margin:auto}.stage-shell{height:430px}.scroll-cue{display:none}.studio-grid{grid-template-columns:1fr}.control-panel{display:grid;grid-template-columns:1fr 1fr}.panel-title{grid-column:1/-1}.section{padding-top:78px;padding-bottom:78px}}
+@media(max-width:760px){.nav{display:none}.mobile-menu{display:inline-flex}.top-actions .pitch-open{display:inline-flex}.top-actions .btn.primary{display:none}.hero{padding-top:28px}.hero-copy{padding-top:10px}.hero-copy h1{font-size:61px}.stage-shell{height:350px}.studio-visual .stage-shell{height:390px}.control-panel{display:flex}.split,.budget-layout,.explorer{grid-template-columns:1fr;gap:28px}.modules-grid{grid-template-columns:1fr 1fr}.spec-grid{grid-template-columns:1fr 1fr}.timeline{grid-template-columns:1fr;gap:5px}.timeline:before{left:6px;right:auto;top:9px;bottom:0;width:1px;height:auto}.timepoint{padding:0 0 19px 30px}.timepoint:before{top:5px}.risk-grid{grid-template-columns:1fr}.pitch-body{grid-template-columns:1fr;gap:17px}.pitch-side{height:260px;grid-row:1}.pitch-body h2{font-size:44px}.pitch-body p{font-size:13px}.footer{align-items:flex-start;flex-direction:column}}
+@media(max-width:420px){.hero-copy h1{font-size:52px}.stage-shell{height:300px}.studio-visual .stage-shell{height:320px}.modules-grid{grid-template-columns:1fr}.hero-note{flex-wrap:wrap}.topbar{padding:0 15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* MIXIE FIELD GUIDE — warm walnut visual system and compact chapter layout */
+:root{
+  --ink:#211914;--ink-2:#2b201a;--panel:#382820;--panel-2:#493329;
+  --paper:#f3e9dc;--paper-2:#dfd0bd;--muted:#b7a596;--muted-dark:#8c796a;
+  --oak:#a97448;--oak-light:#d9b17d;--brass:#c58d5d;--mint:#c0c6a5;
+  --line:rgba(239,222,199,.14);--led:#ffb767;--shadow:0 26px 72px rgba(0,0,0,.36);
+  --radius:18px;
+}
+html{scroll-padding-top:82px}
+body{background:radial-gradient(ellipse at 82% 8%,rgba(160,105,66,.13),transparent 34%),var(--ink);color:var(--paper)}
+.topbar{height:74px;background:rgba(33,25,20,.94);border-bottom-color:rgba(226,192,151,.17);padding-inline:clamp(18px,3vw,44px)}
+.brand-mark{border-color:var(--brass);color:var(--oak-light);border-radius:7px}
+.brand-sub{color:#aa9684}
+.chapter-current{font:11px/1.2 Inter,"Segoe UI",sans-serif;letter-spacing:.14em;color:#c9b9a7;text-align:center}
+.top-status{display:inline-flex;align-items:center;gap:8px;font-size:10px;color:#b7a596;white-space:nowrap;margin-right:8px}
+.top-status .live-dot{background:#c0c6a5;box-shadow:0 0 10px rgba(192,198,165,.65)}
+.handbook-shell{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:stretch;max-width:1800px;margin:0 auto;min-height:calc(100vh - 74px)}
+.chapter-rail{position:sticky;top:74px;height:calc(100vh - 74px);min-height:560px;align-self:start;padding:28px 14px 18px 18px;background:linear-gradient(180deg,rgba(57,40,31,.94),rgba(40,29,23,.97));border-right:1px solid rgba(226,192,151,.13);display:flex;flex-direction:column;z-index:15}
+.rail-heading{padding:0 12px 23px;border-bottom:1px solid rgba(239,222,199,.12)}
+.rail-kicker{display:block;color:var(--brass);font-size:9px;letter-spacing:.18em;margin-bottom:9px}
+.rail-heading strong{display:block;font:400 25px/1.1 Georgia,serif;color:#f0e2d0}
+.rail-caption{display:block;color:#a99482;font-size:10px;line-height:1.55;margin-top:8px;max-width:175px}
+.chapter-list{display:grid;gap:5px;padding-top:18px}
+.chapter-link{width:100%;display:grid;grid-template-columns:27px 1fr 15px;align-items:center;gap:8px;text-align:left;background:transparent;border:1px solid transparent;border-left:2px solid transparent;border-radius:9px;color:#c7b8a8;padding:11px 9px;font-size:11px;transition:background .22s,border-color .22s,color .22s,transform .22s,box-shadow .22s}
+.chapter-index{font:11px Georgia,serif;color:#93765e;transition:color .22s}
+.chapter-mark{opacity:0;color:var(--oak-light);transform:translate(-3px,3px);transition:opacity .22s,transform .22s}
+.chapter-link:hover{background:rgba(217,177,125,.09);border-color:rgba(217,177,125,.12);color:#fff0df;transform:translateX(3px)}
+.chapter-link:hover .chapter-mark,.chapter-link.active .chapter-mark{opacity:1;transform:translate(0,0)}
+.chapter-link.active{background:linear-gradient(100deg,rgba(197,141,93,.19),rgba(197,141,93,.045));border-color:rgba(197,141,93,.18);border-left-color:var(--brass);color:#fff0df;box-shadow:inset 0 0 22px rgba(197,141,93,.035)}
+.chapter-link.active .chapter-index{color:var(--oak-light)}
+.rail-footer{margin-top:auto;padding:17px 11px 0;color:#9f8c7c;font:10px Georgia,serif;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.rail-footer small{grid-column:1/-1;color:#837161;font:9px Inter,sans-serif;letter-spacing:.08em}
+.rail-progress{height:2px;background:rgba(239,222,199,.12);border-radius:10px;overflow:hidden}
+.rail-progress i{display:block;width:11.11%;height:100%;background:var(--brass);transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.handbook-content{min-width:0;min-height:calc(100vh - 74px);background:linear-gradient(135deg,rgba(255,255,255,.012),transparent 45%)}
+main{min-height:calc(100vh - 74px)}
+.page-section{display:none!important}
+.page-section.is-active{display:block!important;animation:chapterReveal .42s cubic-bezier(.2,.75,.25,1) both}
+@keyframes chapterReveal{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.hero{min-height:calc(100vh - 74px);padding:clamp(28px,4vw,58px) clamp(26px,4vw,62px);grid-template-columns:minmax(290px,.78fr) minmax(420px,1.22fr);gap:clamp(20px,3vw,42px)}
+.hero:before{background:radial-gradient(ellipse at 76% 48%,rgba(176,117,72,.19),transparent 43%),linear-gradient(112deg,transparent 58%,rgba(255,232,206,.018) 58.2%,transparent 58.4%)}
+.hero-copy h1{font-size:clamp(54px,6.6vw,92px)}
+.hero-copy h1 span{color:var(--oak-light)}
+.hero-stage .stage-shell{height:min(64vh,560px);min-height:390px}
+.stage-shell{border-color:rgba(217,177,125,.22);background:radial-gradient(ellipse at 53% 61%,#594235 0%,#33251e 48%,#231a16 80%);box-shadow:0 22px 65px rgba(0,0,0,.34),inset 0 1px rgba(255,239,218,.08);transition:border-color .28s,box-shadow .28s,transform .28s}
+.stage-shell:hover{border-color:rgba(217,177,125,.42);box-shadow:0 26px 76px rgba(0,0,0,.42),0 0 34px rgba(179,119,72,.08),inset 0 1px rgba(255,239,218,.12)}
+.stage-shell:before{background:linear-gradient(135deg,rgba(255,242,224,.065),transparent 36%),radial-gradient(ellipse at 50% 100%,rgba(0,0,0,.37),transparent 52%)}
+.pill{background:rgba(32,23,18,.78);border-color:rgba(244,220,192,.18)}
+.section{padding:clamp(34px,4vw,58px) clamp(26px,4vw,62px);border-top:0;min-height:calc(100vh - 74px);background:radial-gradient(ellipse at 90% 4%,rgba(170,111,68,.08),transparent 32%)}
+.section-dark{background:radial-gradient(ellipse at 85% 5%,rgba(170,111,68,.13),transparent 36%),rgba(255,255,255,.012)}
+.section-head{margin-bottom:28px;max-width:780px}
+.section-head p{color:#bdad9c}
+h1,h2,.display-font{color:#f2e7d8}
+.lead{color:#c7b7a6}
+.eyebrow{color:var(--oak-light)}
+.eyebrow:before{background:var(--brass)}
+.btn{border-color:rgba(239,222,199,.2);color:#f1e7db;background:rgba(255,255,255,.015);transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,border-color .22s,background .22s,color .22s}
+.btn:hover{border-color:var(--oak-light);color:#ffe0b9;transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.17)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{background:linear-gradient(135deg,#d9b17d,#b77e4f);border-color:#d5a878;color:#241912;box-shadow:0 7px 20px rgba(174,112,65,.16)}
+.btn.primary:hover{background:linear-gradient(135deg,#ebc796,#c9915f);color:#241912;box-shadow:0 11px 26px rgba(174,112,65,.25)}
+.control-panel,.explorer-info,.risk,.module-card{background:linear-gradient(145deg,#39291f,#2d211b);border-color:rgba(235,211,183,.13);box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.control-panel{gap:16px;padding:20px}
+.clock-card{background:linear-gradient(135deg,#251a15,#493226);border-color:rgba(217,177,125,.2)}
+.clock-readout{color:#e6bf8c}
+.field input[type=time],.field input[type=number],.field select,.field input[type=text]{background:#241a15;border-color:rgba(239,222,199,.16);color:#f2e7d8}
+.field input[type=range]{accent-color:var(--brass)}
+.mini-screen{border-color:#8a6548;box-shadow:inset 0 0 27px rgba(77,202,181,.13),0 7px 16px rgba(0,0,0,.3)}
+.screen-nav button{background:#2b211b;border-color:rgba(239,222,199,.16);color:#e7d9c8;transition:transform .2s,border-color .2s,background .2s}
+.screen-nav button:hover{border-color:var(--oak-light);background:#493329;transform:translateY(-2px)}
+.module-card{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .25s,box-shadow .25s,background .25s}
+.module-card:hover,.module-card.selected{border-color:rgba(217,177,125,.58);transform:translateY(-5px);box-shadow:0 17px 34px rgba(0,0,0,.23),0 0 0 1px rgba(217,177,125,.08)}
+.module-icon{background:rgba(197,141,93,.16);color:#e0b783}
+.feature{transition:padding .24s,background .24s}
+.feature:hover{padding-left:12px;background:linear-gradient(90deg,rgba(197,141,93,.07),transparent)}
+.feature-no{color:var(--oak-light)}
+.feature p,.module-card p,.explorer-info p,.risk p{color:#b9a997}
+.part-list button{transition:color .2s,border-color .2s,background .2s,transform .2s}
+.part-list button:hover{border-color:var(--oak-light);color:#f5d6b1;transform:translateY(-2px)}
+.part-list button.active{border-color:var(--mint);color:var(--mint);background:rgba(192,198,165,.1)}
+.spec{border-top-color:rgba(197,141,93,.48);background:rgba(217,177,125,.035)}
+.spec strong,.budget-total strong,.timepoint strong{color:var(--oak-light)}
+.bar{background:#4a392e}.bar>span{background:linear-gradient(90deg,#a96f43,#dfb77f)}
+.note{border-left-color:var(--brass);background:rgba(197,141,93,.09)}
+.risk{border-radius:13px;transition:transform .25s,border-color .25s,box-shadow .25s}
+.risk:hover{transform:translateY(-4px);border-color:rgba(217,177,125,.36);box-shadow:0 14px 30px rgba(0,0,0,.2)}
+.timeline:before{background:rgba(197,141,93,.45)}
+.timepoint:before{border-color:var(--brass)}
+.footer{border-top-color:rgba(226,192,151,.14);padding:28px clamp(26px,4vw,62px);color:#9e8d7e}
+.footer strong{color:var(--oak-light)}
+.footer-home{border:0;background:transparent;color:var(--oak-light);font:inherit;font-size:10px;padding:6px 0;cursor:pointer;transition:color .2s,transform .2s}
+.footer-home:hover{color:#f1d2aa;transform:translateY(-2px)}
+.tooltip{background:#2b201a;border-color:rgba(217,177,125,.36)}
+.pitch-overlay{background:rgba(25,18,14,.98)}
+.pitch-side{background:radial-gradient(ellipse at 50% 60%,#594235,#241a15 70%);border-color:rgba(217,177,125,.2)}
+.pitch-title{color:var(--oak-light)}
+.toast{background:#e5c394;color:#241912;box-shadow:0 10px 35px rgba(0,0,0,.26)}
+@media(max-width:1100px){
+ .handbook-shell{grid-template-columns:196px minmax(0,1fr)}
+ .chapter-rail{padding-inline:11px}
+ .chapter-link{font-size:10px}
+ .hero{grid-template-columns:1fr;gap:18px;min-height:auto}
+ .hero-copy{max-width:760px;padding-bottom:0}
+ .hero-stage .stage-shell{height:450px}
+ .studio-grid{grid-template-columns:minmax(0,1fr)}
+ .studio-visual .stage-shell{height:440px}
+ .control-panel{display:grid;grid-template-columns:1fr 1fr}
+ .panel-title{grid-column:1/-1}
+ .section{min-height:auto}
+}
+@media(max-width:760px){
+ .topbar{height:66px;padding-inline:14px}
+ .chapter-current{font-size:9px;letter-spacing:.09em}
+ .top-status{display:none}
+ .handbook-shell{display:block;min-height:calc(100vh - 66px)}
+ .chapter-rail{top:66px;height:auto;min-height:0;padding:8px 10px;background:rgba(44,31,24,.97);border-right:0;border-bottom:1px solid rgba(226,192,151,.16);backdrop-filter:blur(15px)}
+ .rail-heading,.rail-footer{display:none}
+ .chapter-list{display:flex;gap:5px;padding:0;overflow-x:auto;scrollbar-width:none}
+ .chapter-list::-webkit-scrollbar{display:none}
+ .chapter-link{display:flex;gap:6px;flex:0 0 auto;width:auto;white-space:nowrap;padding:9px 11px;border:1px solid transparent;border-radius:99px;font-size:10px}
+ .chapter-link.active{border-color:rgba(197,141,93,.35);border-left-color:rgba(197,141,93,.35)}
+ .chapter-index{font-size:10px}
+ .chapter-mark{display:none}
+ .handbook-content{min-height:calc(100vh - 66px)}
+ .hero{padding:28px 18px 38px;min-height:auto}
+ .hero-copy h1{font-size:clamp(51px,13vw,68px)}
+ .hero-stage .stage-shell{height:350px;min-height:300px}
+ .section{padding:34px 18px 42px;min-height:auto}
+ .section-head{margin-bottom:24px}
+ .studio-visual .stage-shell{height:340px}
+ .control-panel{display:flex;padding:17px}
+ .split,.budget-layout,.explorer{grid-template-columns:1fr;gap:24px}
+ .modules-grid{grid-template-columns:1fr 1fr}
+ .spec-grid{grid-template-columns:1fr 1fr}
+ .timeline{grid-template-columns:1fr;gap:5px}
+ .timeline:before{left:6px;right:auto;top:9px;bottom:0;width:1px;height:auto}
+ .timepoint{padding:0 0 19px 30px}
+ .timepoint:before{top:5px}
+ .risk-grid{grid-template-columns:1fr}
+ .footer{padding:25px 18px;align-items:flex-start;flex-direction:column}
+ .pitch-body{grid-template-columns:1fr;gap:17px}
+ .pitch-side{height:240px;grid-row:1}
+ .pitch-body h2{font-size:44px}
+ .pitch-body p{font-size:13px}
+}
+@media(max-width:420px){
+ .chapter-current{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .top-actions .pitch-open{padding:8px 10px;font-size:10px}
+ .hero-stage .stage-shell{height:300px;min-height:280px}
+ .studio-visual .stage-shell{height:310px}
+ .modules-grid{grid-template-columns:1fr}
+ .hero-note{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.page-section.is-active{animation:none}.chapter-link,.module-card,.feature,.risk,.stage-shell,.btn{transition:none!important}}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#home" aria-label="MIXIE Startseite" data-page="home"><div class="brand-mark"><span>M</span></div><div><div class="brand-name">MIXIE</div><div class="brand-sub">The modern nixie clock</div></div></a>
+  <div class="chapter-current" id="chapterCurrent">01 / PRODUKTÜBERSICHT</div>
+  <div class="top-actions"><span class="top-status"><i class="live-dot"></i> Digitales Produkt-Handbuch</span><button class="btn small pitch-open" id="pitchOpen">Pitch starten</button></div>
+</header>
+<div class="handbook-shell">
+  <aside class="chapter-rail" aria-label="Kapitel-Navigation">
+    <div class="rail-heading"><span class="rail-kicker">MIXIE / FIELD GUIDE</span><strong>Inhalte</strong><span class="rail-caption">Alles Wichtige. Ohne endloses Scrollen.</span></div>
+    <nav class="chapter-list">
+      <button class="chapter-link active" data-page="home" aria-current="page"><span class="chapter-index">01</span><span>Übersicht</span><span class="chapter-mark">↗</span></button>
+      <button class="chapter-link" data-page="studio"><span class="chapter-index">02</span><span>Produktstudio</span><span class="chapter-mark">↗</span></button>
+      <button class="chapter-link" data-page="idee"><span class="chapter-index">03</span><span>Die Idee</span><span class="chapter-mark">↗</span></button>
+      <button class="chapter-link" data-page="funktionen"><span class="chapter-index">04</span><span>Funktionen</span><span class="chapter-mark">↗</span></button>
+      <button class="chapter-link" data-page="technik"><span class="chapter-index">05</span><span>Technik & Aufbau</span><span class="chapter-mark">↗</span></button>
+      <button class="chapter-link" data-page="modular"><span class="chapter-index">06</span><span>Modularität</span><span class="chapter-mark">↗</span></button>
+      <button class="chapter-link" data-page="projekt"><span class="chapter-index">07</span><span>Kosten & Budget</span><span class="chapter-mark">↗</span></button>
+      <button class="chapter-link" data-page="nachhaltigkeit"><span class="chapter-index">08</span><span>Nachhaltigkeit</span><span class="chapter-mark">↗</span></button>
+      <button class="chapter-link" data-page="roadmap"><span class="chapter-index">09</span><span>Projektfahrplan</span><span class="chapter-mark">↗</span></button>
+    </nav>
+    <div class="rail-footer"><span class="rail-progress"><i id="railProgress"></i></span><span id="railCount">01 / 09</span><small>Konzept · 2026/27</small></div>
+  </aside>
+  <div class="handbook-content">
+<main>
+<section class="hero page-section is-active" id="home" aria-hidden="false">
+  <div class="hero-copy">
+    <div class="eyebrow">Eine neue Art, Zeit zu zeigen</div>
+    <h1>MIXIE<span>THE MODERN NIXIE CLOCK</span></h1>
+    <p class="lead">Die Faszination klassischer Nixie-Anzeigen. Neu gedacht mit transparenten Ziffernscheiben, adressierbarem LED-Licht und einem intelligenten Kern.</p>
+    <div class="hero-ctas"><button class="btn primary" onclick="activatePage('studio')">Produkt entdecken</button><button class="btn" onclick="activatePage('idee')">Unsere Idee</button></div>
+    <div class="hero-note"><span class="dot"></span><span>Retro-Charakter. Digitale Intelligenz.</span><span>Konzeptsimulation · 2026</span></div>
+  </div>
+  <div class="hero-stage">
+    <div class="stage-topline"><span>Produktansicht / 01</span><span>Interaktives Modell</span></div>
+    <div class="stage-shell"><canvas id="heroCanvas" aria-label="Interaktives 3D-Modell der MIXIE-Uhr. Mit Maus ziehen zum Drehen."></canvas>
+      <div class="stage-controls"><span class="pill"><i class="live-dot"></i><span id="heroLiveTime">--:--:--</span> · Live-Simulation</span><div class="view-buttons"><button class="btn" data-view="front">Front</button><button class="btn" data-view="top">Oben</button><button class="btn" data-view="under">Unterseite</button></div></div>
+    </div>
+    <div class="stage-caption"><span>Mit Maus oder Finger drehen · Scrollen zum Zoomen</span><span>Holzoptik · Acryl · LED</span></div>
+  </div>
+  <div class="scroll-cue">Weiter entdecken</div>
+</section>
+
+<section class="section page-section" id="studio" aria-hidden="true">
+  <div class="section-head"><div class="eyebrow">Produktstudio</div><h2>Dein Blick auf MIXIE.</h2><p>Bewege das Modell, ändere die Lichtstimmung und bediene das Display. Die Simulation verbindet alle sichtbaren Funktionen mit einem gemeinsamen Gerätezustand.</p></div>
+  <div class="studio-grid">
+    <div class="studio-visual"><div class="stage-shell"><canvas id="studioCanvas" aria-label="Interaktives 3D-Modell mit drehbarer Perspektive und anklickbaren Tastern"></canvas>
+      <div class="stage-controls"><span class="pill"><i class="live-dot"></i>Modellinteraktion aktiv</span><div class="view-buttons"><button class="btn" data-view="front">Front</button><button class="btn" data-view="top">Oben</button><button class="btn" data-view="under">Unterseite</button><button class="btn" data-view="explode">Explodiert</button></div></div>
+    </div><div class="stage-caption"><span>Die Ziffernpositionen bestehen je aus zehn Scheiben (0–9).</span><span id="modelAngle">Ansicht: 3/4</span></div></div>
+    <aside class="control-panel">
+      <div class="panel-title"><div><div class="kicker">Live-Steuerung</div><h3>Dein MIXIE</h3></div><span class="pill"><i class="live-dot"></i>Simulation</span></div>
+      <div class="clock-card"><div class="clock-readout" id="clockReadout">--:--:--</div><div class="clock-meta"><span id="clockDate">--</span><span id="clockMode">SYSTEMZEIT</span></div></div>
+      <div class="panel-section"><div class="panel-section-head"><strong>Zeitsteuerung</strong><button class="btn small" id="systemTime">Systemzeit</button></div>
+        <div class="control-row"><button class="btn small" id="timeToggle">Pause</button><div class="field" style="flex:1"><label for="speed">Geschwindigkeit</label><select id="speed"><option value="1">1× Echtzeit</option><option value="10">10× Schnelllauf</option><option value="60">60× Schnelllauf</option></select></div></div>
+        <div class="control-row"><div class="field" style="flex:1"><label for="manualTime">Zeit manuell setzen</label><input id="manualTime" type="time" step="1" value="12:34:56"></div><button class="btn small" id="setManual" style="margin-top:18px">Setzen</button></div>
+      </div>
+      <div class="rule"></div>
+      <div class="panel-section"><div class="panel-section-head"><strong>Licht konfigurieren</strong><span class="kicker" id="colorName">Amber</span></div>
+        <div class="swatches" id="swatches">
+          <button class="swatch" data-color="#f2a85a" title="Warmweiß / Amber" style="background:#f2a85a" aria-pressed="true"></button>
+          <button class="swatch" data-color="#f1e7c9" title="Warmweiß" style="background:#f1e7c9" aria-pressed="false"></button>
+          <button class="swatch" data-color="#ff594d" title="Rot" style="background:#ff594d" aria-pressed="false"></button>
+          <button class="swatch" data-color="#56a8ff" title="Blau" style="background:#56a8ff" aria-pressed="false"></button>
+          <button class="swatch" data-color="#73dbd3" title="Türkis" style="background:#73dbd3" aria-pressed="false"></button>
+          <button class="swatch" data-color="#8ed36e" title="Grün" style="background:#8ed36e" aria-pressed="false"></button>
+          <button class="swatch" data-color="#bd92ff" title="Violett" style="background:#bd92ff" aria-pressed="false"></button>
+          <button class="swatch" data-color="#f27cba" title="Pink" style="background:#f27cba" aria-pressed="false"></button>
+        </div>
+        <div class="control-row"><div class="field" style="flex:1"><label for="brightness">Lichtintensität <span id="brightValue">78 %</span></label><input id="brightness" type="range" min="10" max="100" value="78"></div><div class="field"><label for="customColor">Frei wählbar</label><input id="customColor" type="color" value="#f2a85a" aria-label="Eigene LED-Farbe wählen"></div></div>
+        <div class="switch-row"><button class="btn small active" data-effect="steady">Konstant</button><button class="btn small" data-effect="pulse">Atmen</button><button class="btn small" data-effect="night">Nachtmodus</button></div>
+      </div>
+      <div class="rule"></div>
+      <div class="panel-section"><div class="panel-section-head"><strong>Gehäuseoptik</strong></div><div class="switch-row"><button class="btn small active" data-wood="oak">Eiche natur</button><button class="btn small" data-wood="walnut">Nussbaum</button><button class="btn small" data-wood="ash">Esche hell</button></div></div>
+      <div class="rule"></div>
+      <div class="panel-section"><div class="panel-section-head"><strong>Display-Simulation</strong><span class="kicker" id="programName">HOME</span></div><div class="mini-screen" id="miniScreen" aria-live="polite"></div>
+        <div class="screen-nav"><button id="prevProgram" title="Vorheriges Programm">‹ Zurück</button><button id="middleProgram" title="Menü / Einstellungen">Menü</button><button id="nextProgram" title="Nächstes Programm">Weiter ›</button></div>
+        <div class="control-row"><button class="btn small" data-program="0">Home</button><button class="btn small" data-program="1">Wetter</button><button class="btn small" data-program="5">Timer</button><button class="btn small" data-program="6">Stoppuhr</button></div>
+      </div>
+      <div class="rule"></div>
+      <div class="panel-section" id="programControls"><div class="panel-section-head"><strong>Programm-Steuerung</strong><span class="kicker">Timer / Demo</span></div>
+        <div class="control-row"><div class="field" style="flex:1"><label for="timerM">Timer Minuten</label><input id="timerM" type="number" min="0" max="99" value="1"></div><div class="field" style="flex:1"><label for="timerS">Sekunden</label><input id="timerS" type="number" min="0" max="59" value="0"></div></div>
+        <div class="control-row"><button class="btn small" id="timerStart">Timer starten</button><button class="btn small" id="timerReset">Zurücksetzen</button><button class="btn small" id="stopwatchToggle">Stoppuhr Start</button></div>
+      </div>
+      <div class="panel-section hidden" id="climateControls"><div class="panel-section-head"><strong>Sensorwerte simulieren</strong><span class="kicker">DHT22 / Demo</span></div><div class="field"><label for="roomTemp">Raumtemperatur <span id="roomTempValue">22,4 °C</span></label><input id="roomTemp" type="range" min="10" max="35" step="0.1" value="22.4"></div><div class="field"><label for="humidity">Relative Luftfeuchtigkeit <span id="humidityValue">46 %</span></label><input id="humidity" type="range" min="20" max="80" value="46"></div></div>
+      <div class="panel-section hidden" id="wifiControls"><div class="panel-section-head"><strong>Netzwerkstatus simulieren</strong><span class="kicker">WLAN / Demo</span></div><div class="control-row"><button class="btn small" id="wifiToggle">WLAN trennen</button><div class="field" style="flex:1"><label for="wifiSignal">Signalstärke <span id="wifiSignalValue">87 %</span></label><input id="wifiSignal" type="range" min="0" max="100" value="87"></div></div></div>
+      <div class="panel-section"><div class="panel-section-head"><strong>API-Daten</strong><span class="kicker" id="apiStatus">Demo bereit</span></div><div class="control-row"><button class="btn small" id="weatherLoad">Wetter für Meppen laden</button><button class="btn small" id="fxLoad">Wechselkurse laden</button></div><div class="muted" style="font-size:10px" id="apiMessage">Externe Daten werden erst nach deiner Aktion geladen. Bei Fehlern bleibt der Demo-Modus nutzbar.</div></div>
+    </aside>
+  </div>
+</section>
+
+<section class="section section-dark page-section" id="idee" aria-hidden="true">
+  <div class="split"><div><div class="eyebrow">Die Idee hinter dem Produkt</div><h2>Vergangenheit als Form. Zukunft als Funktion.</h2><p class="statement">Eine Uhr kann mehr sein als ein Zeitmesser. MIXIE verbindet <em>sichtbare Mechanik</em> mit einem digitalen Kern – und macht Technik zum Teil des Designs.</p></div>
+    <div class="feature-stack">
+      <div class="feature"><div class="feature-no">01</div><div><h3>Ein Charakter, den man erkennt.</h3><p>Transparente Ziffernscheiben und gerichtetes Licht erinnern an klassische Nixie-Röhren – ohne deren historische Hochspannungstechnik.</p></div></div>
+      <div class="feature"><div class="feature-no">02</div><div><h3>Information auf einen Blick.</h3><p>Das integrierte TFT-Display ergänzt die Uhrzeit um Wetter, Datum, Raumklima und Gerätestatus.</p></div></div>
+      <div class="feature"><div class="feature-no">03</div><div><h3>Offen für das, was kommt.</h3><p>Der ESP32 bildet die Basis für Softwarefunktionen und spätere Erweiterungen – modular statt fest verbaut und abgeschlossen.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section page-section" id="funktionen" aria-hidden="true">
+  <div class="section-head"><div class="eyebrow">Mehr als die Uhrzeit</div><h2>Ein kleiner Bildschirm. Viele Möglichkeiten.</h2><p>Die Zusatzprogramme werden über drei physische Kurzhubtaster navigiert. In dieser Webdemo lassen sich die Funktionen direkt erleben – simulierte Werte sind sichtbar gekennzeichnet.</p></div>
+  <div class="modules-grid">
+    <button class="module-card" data-program="1"><div class="module-icon">☼</div><h3>Wetter</h3><p>Regionale Wetterdaten über Open-Meteo. Standort in der Simulation: Meppen.</p><span class="status-tag planned">API geplant</span></button>
+    <button class="module-card" data-program="2"><div class="module-icon">◌</div><h3>Raumklima</h3><p>Temperatur und relative Luftfeuchtigkeit über einen DHT22-Sensor.</p><span class="status-tag planned">Sensor geplant</span></button>
+    <button class="module-card" data-program="3"><div class="module-icon">⌁</div><h3>WLAN-Status</h3><p>Verbindungsstatus und Signalstärke als Teil der Geräteoberfläche.</p><span class="status-tag planned">Softwarefunktion</span></button>
+    <button class="module-card" data-program="4"><div class="module-icon">▦</div><h3>Kalender</h3><p>Wochentag, Datum, Monat und Jahr – automatisch aus der Systemzeit.</p><span class="status-tag planned">Softwarefunktion</span></button>
+    <button class="module-card" data-program="5"><div class="module-icon">◷</div><h3>Timer</h3><p>Ein echter Countdown mit Start, Pause und Reset innerhalb der Simulation.</p><span class="status-tag future">Webdemo funktionsfähig</span></button>
+    <button class="module-card" data-program="6"><div class="module-icon">◴</div><h3>Stoppuhr</h3><p>Eine laufende Zeitmessung, direkt über das Gerätemenü steuerbar.</p><span class="status-tag future">Webdemo funktionsfähig</span></button>
+  </div>
+</section>
+
+<section class="section section-dark page-section" id="technik" aria-hidden="true">
+  <div class="section-head"><div class="eyebrow">Technik zum Anfassen</div><h2>Ein intelligenter Kern. Klar getrennte Baugruppen.</h2><p>Wähle eine Komponente aus. Das Produktmodell lässt sich drehen und in eine Explosionsansicht überführen. Die Darstellung erläutert den geplanten Aufbau – sie ersetzt keinen fertigen Schaltplan oder CAD-Datensatz.</p></div>
+  <div class="explorer">
+    <div><div class="explorer-info" id="partInfo"><div class="part-label">Komponente / Steuerung</div><h3>ESP32-Mikrocontroller</h3><p>Das Herzstück der MIXIE-Uhr. Der Controller verarbeitet die Eingaben, steuert die adressierbaren LEDs und übernimmt die Kommunikation über WLAN. Im Projektantrag ist ein ESP32 vorgesehen; eine S3-Ausführung ist die aktuelle Konkretisierung.</p><span class="status-tag planned">Geplante Hardware</span></div>
+      <div class="part-list" id="partList"><button class="active" data-part="esp">ESP32</button><button data-part="led">WS2812B</button><button data-part="dht">DHT22</button><button data-part="tft">TFT-Display</button><button data-part="acrylic">Plexiglasscheiben</button><button data-part="case">PLA-Gehäuse</button><button data-part="buttons">Kurzhubtaster</button><button data-part="power">USB-C</button></div>
+      <div class="explode-controls"><span>Explosionsgrad</span><input id="explodeRange" type="range" min="0" max="100" value="0"><strong id="explodeValue">0 %</strong></div>
+    </div>
+    <div class="studio-visual"><div class="stage-shell"><canvas id="techCanvas" aria-label="Explosionsansicht der MIXIE-Uhr"></canvas><div class="stage-controls"><span class="pill">Technikmodus · Baugruppen</span><div class="view-buttons"><button class="btn" data-view="front">Front</button><button class="btn" data-view="under">Unterseite</button><button class="btn" data-view="explode">Explodieren</button></div></div></div><div class="stage-caption"><span>Gehäuse, Ziffernscheiben, Display und Elektronik</span><span>Modellansicht · schematisch</span></div></div>
+  </div>
+  <div class="spec-grid"><div class="spec"><strong>ESP32</strong><span>Wi-Fi-fähiger Mikrocontroller</span></div><div class="spec"><strong>WS2812B</strong><span>Adressierbare LED-Beleuchtung</span></div><div class="spec"><strong>DHT22</strong><span>Temperatur und Luftfeuchtigkeit</span></div><div class="spec"><strong>5 V</strong><span>USB-C-Stromversorgung laut Antrag</span></div></div>
+</section>
+
+<section class="section page-section" id="modular" aria-hidden="true">
+  <div class="split"><div><div class="eyebrow">Mitwachsen statt ersetzen</div><h2>Ein Produkt, das offen bleibt.</h2><p class="lead">Die Basis ist bewusst übersichtlich gehalten. Neue Softwareprogramme können ergänzt werden; zusätzliche Hardware bleibt eine Option für spätere Ausbaustufen.</p></div>
+    <div class="feature-stack"><div class="feature"><div class="feature-no">A</div><div><h3>Grundsystem</h3><p>Uhrzeit, Ziffernbeleuchtung, TFT-Menü, drei Taster, ESP32 und DHT22 als geplante Basis.</p><span class="status-tag planned">Projektantrag</span></div></div>
+      <div class="feature"><div class="feature-no">B</div><div><h3>Softwaremodule</h3><p>Wetter, Kalender, WLAN-Status, Timer, Stoppuhr und optional Wechselkursanzeige.</p><span class="status-tag planned">Geplante Funktionen</span></div></div>
+      <div class="feature"><div class="feature-no">C</div><div><h3>Optionale Hardware</h3><p>Weitere Sensoren oder ein Lautsprecher beziehungsweise eine Kamera sind mögliche Zukunftsideen – nicht Teil der aktuellen Grundausstattung.</p><span class="status-tag future">Mögliche Erweiterung</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-dark page-section" id="projekt" aria-hidden="true">
+  <div class="budget-layout"><div><div class="eyebrow">Finanzierung & Verantwortung</div><h2>Ein klarer Kostenrahmen.</h2><p class="lead">Die Materialplanung aus dem Projektantrag trennt den schulischen Kostenanteil von bereits privat vorhandenem Material.</p>
+      <div class="budget-bars"><div><div class="bar-head"><span>Schulischer Kostenanteil</span><strong>41,93 € / 50,00 €</strong></div><div class="bar"><span style="width:83.86%"></span></div></div><div><div class="bar-head"><span>Privater Eigenanteil (ESP32 vorhanden)</span><strong>9,29 €</strong></div><div class="bar"><span style="width:18.58%"></span></div></div></div>
+      <div class="budget-total"><strong>50,68 €</strong><span>Gesamter Materialwert laut Projektantrag</span></div>
+      <div class="note">Der schulische Kostenanteil liegt 8,07 € unter dem im Projektauftrag genannten Gruppenbudget von 50,00 €. Der Gesamtwert liegt wegen des bereits privat vorhandenen ESP32 um 0,68 € darüber. Die beiden Werte werden deshalb getrennt ausgewiesen.</div>
+    </div>
+    <div><div class="kicker">Auszug aus der Materialplanung</div><table class="cost-table"><thead><tr><th>Material / Bauteil</th><th>Kostenträger</th><th>Preis</th></tr></thead><tbody><tr><td>ESP32</td><td>Privat · vorhanden</td><td>9,29 €</td></tr><tr><td>Joy-IT 1,3″ IPS TFT</td><td>Schule</td><td>7,20 €</td></tr><tr><td>DHT22</td><td>Schule</td><td>6,80 €</td></tr><tr><td>3 Kurzhubtaster</td><td>Schule</td><td>1,29 €</td></tr><tr><td>WS2812B LEDs</td><td>Schule</td><td>12,50 €</td></tr><tr><td>Plexiglasscheiben</td><td>Schule</td><td>5,80 €</td></tr><tr><td>Holz-Klebefolie</td><td>Schule</td><td>6,59 €</td></tr><tr><td>DEBO USB-C F</td><td>Schule</td><td>1,75 €</td></tr></tbody></table><p class="muted" style="font-size:10px;margin-top:12px">Kabel, Netzteil, Lötzinn, Schrauben und Filament sind laut Antrag bereits vorhanden beziehungsweise werden bedarfsgerecht eingesetzt.</p></div>
+  </div>
+</section>
+
+<section class="section page-section" id="nachhaltigkeit" aria-hidden="true">
+  <div class="section-head"><div class="eyebrow">Langlebigkeit als Konstruktionsprinzip</div><h2>Reparieren. Weiterverwenden. Weiterdenken.</h2><p>Die Nachhaltigkeitsidee steckt in der Konstruktion: zugängliche Elektronik, wiederverwendbare Komponenten und ein Gehäuse ohne Echtholz.</p></div>
+  <div class="modules-grid"><div class="module-card" style="cursor:default"><div class="module-icon">⌂</div><h3>PLA statt Echtholz</h3><p>3D-gedrucktes Gehäuse mit Holz-Klebefolie für die gewünschte Optik.</p></div><div class="module-card" style="cursor:default"><div class="module-icon">↻</div><h3>Austauschbare Elektronik</h3><p>Der verschraubte Gehäusedeckel ermöglicht Zugriff auf die Komponenten.</p></div><div class="module-card" style="cursor:default"><div class="module-icon">⌘</div><h3>Dokumentierbar</h3><p>Schaltplan und Quellcode können nach Projektabschluss als Lernquelle dokumentiert werden.</p></div></div>
+</section>
+
+<section class="section section-dark page-section" id="roadmap" aria-hidden="true">
+  <div class="section-head"><div class="eyebrow">Vom Antrag zum Produkt</div><h2>Der Weg bis zur fertigen MIXIE.</h2><p>Projektzeitraum laut Antrag: 31.08.2026 bis 04.06.2027. Die einzelnen Schritte sind als geplante Phasen zu verstehen; der konkrete Soll-Ist-Stand wird vom Team ergänzt.</p></div>
+  <div class="timeline"><div class="timepoint"><strong>Planung</strong><span>Idee, Ziele, Material- und Kostenplanung</span></div><div class="timepoint"><strong>Konstruktion</strong><span>Gehäuse, Ziffernmodule und technische Vorbereitung</span></div><div class="timepoint"><strong>Fertigung</strong><span>3D-Druck, Scheiben, Gehäuse und Montage</span></div><div class="timepoint"><strong>Programmierung</strong><span>Zeitanzeige, LEDs, Displaymenüs und Sensor</span></div><div class="timepoint"><strong>Test & Abschluss</strong><span>Erprobung, Optimierung, Dokumentation und Präsentation</span></div></div>
+  <div class="risk-grid"><div class="risk"><b>Beschaffung verzögert sich</b><p>Plan B: frühzeitig bestellen, vorhandene Schulmaterialien prüfen und alternative Bezugsquellen vorbereiten.</p></div><div class="risk"><b>Ziffernbeleuchtung ist zu unruhig</b><p>Plan B: LED-Anordnung, Abschirmung und Scheibenabstand im Versuchsaufbau iterativ anpassen.</p></div><div class="risk"><b>Software oder API fällt aus</b><p>Plan B: Grundfunktionen lokal betreiben und für externe Daten einen klar gekennzeichneten Demo-Modus vorsehen.</p></div></div>
+</section>
+</main>
+<footer class="footer"><div><strong>MIXIE</strong><div style="margin-top:5px">The modern nixie clock · Digitaler Konzeptnachweis</div></div><div>Projektantrag · Berufliches Gymnasium Ingenieurwissenschaften · 2026/27</div><div><button class="footer-home" data-page="home">Zur Übersicht ↑</button></div></footer>
+  </div>
+</div>
+
+<div class="pitch-overlay" id="pitchOverlay" aria-modal="true" role="dialog" aria-label="Investoren-Pitch"><div class="pitch-head"><div class="pitch-title">MIXIE <span style="font:11px Inter,sans-serif;color:var(--muted);letter-spacing:.14em">/ INVESTOREN-MODUS</span></div><button class="btn" id="pitchClose">Pitch beenden ✕</button></div>
+  <div class="pitch-body"><div><div class="pitch-count" id="pitchCount">01 / 09</div><h2 id="pitchHeading">Zeit, neu gedacht.</h2><p id="pitchText">MIXIE verbindet die Anmutung klassischer Nixie-Uhren mit moderner LED-Technik und intelligenten Zusatzfunktionen.</p><div class="hero-ctas"><button class="btn primary" id="pitchNext">Weiter</button><button class="btn" id="pitchPrev">Zurück</button></div></div><div class="pitch-side"><canvas id="pitchCanvas"></canvas></div></div>
+  <div class="pitch-foot"><span class="muted" style="font-size:10px">Präsentationsvorschlag · ca. 10–15 Minuten</span><div class="pitch-dots" id="pitchDots"></div><span class="muted" style="font-size:10px">Mit ← → navigieren</span></div>
+</div>
+<div class="tooltip" id="tooltip"></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* MIXIE: Procedural perspective renderer + shared simulation state. No external runtime dependencies. */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const state={color:'#f2a85a',brightness:.78,effect:'steady',wood:'oak',program:0,paused:false,speed:1,mode:'system',manualMs:Date.now(),lastTick:performance.now(),explode:0,night:false,weather:null,fx:null,roomTemp:22.4,humidity:46,simWlan:true,simSignal:87,timerRemaining:60000,timerRunning:false,timerLast:performance.now(),stopwatchMs:0,stopwatchRunning:false,stopwatchLast:performance.now(),selectedPart:'esp',selectedComponent:null};
+const names=['Home','Wetter','Raumklima','WLAN','Kalender','Timer','Stoppuhr','System','Währungen','Setup'];
+const colorNames={'#f2a85a':'Amber','#f1e7c9':'Warmweiß','#ff594d':'Rot','#56a8ff':'Blau','#73dbd3':'Türkis','#8ed36e':'Grün','#bd92ff':'Violett','#f27cba':'Pink'};
+const programsContent={
+  0:()=>({title:'MIXIE READY',main:fmtClock(),sub:fmtDate(new Date(currentMs()))+'  ·  WLAN OK'}),
+  1:()=>({title:'WETTER / MEPPEN',main:state.weather?`${state.weather.temp.toFixed(1)} °C`:'18.2 °C',sub:state.weather?`${state.weather.description} · Wind ${state.weather.wind} km/h`:'DEMO-DATEN · API nachladen'}),
+  2:()=>({title:'RAUMKLIMA / DHT22',main:`${state.roomTemp.toFixed(1)} °C`,sub:`Luftfeuchte ${state.humidity.toFixed(0)} % · SIMULATION`}),
+  3:()=>({title:'NETZWERK / WLAN',main:state.simWlan?'VERBUNDEN':'OFFLINE',sub:`MIXIE-STUDIO · Signal ${state.simSignal} % · DEMO`}),
+  4:()=>({title:'KALENDER',main:fmtDate(new Date(currentMs()),true),sub:fmtDate(new Date(currentMs()))}),
+  5:()=>({title:'TIMER',main:fmtDuration(state.timerRemaining),sub:state.timerRunning?'COUNTDOWN LÄUFT':state.timerRemaining<=0?'ZEIT ABGELAUFEN':'BEREIT · DEMO'}),
+  6:()=>({title:'STOPPUHR',main:fmtDuration(state.stopwatchMs),sub:state.stopwatchRunning?'MESSUNG LÄUFT':'PAUSIERT'}),
+  7:()=>({title:'SYSTEMSTATUS',main:'ESP32 / ONLINE',sub:'TFT IPS · WS2812B · FW DEMO 0.8'}),
+  8:()=>({title:'FX / EUR BASIS',main:state.fx?`USD ${state.fx.USD.toFixed(3)}`:'USD 1.08',sub:state.fx?`GBP ${state.fx.GBP.toFixed(3)} · LIVE DATEN`:'OPTIONALES MODUL · DEMO'}),
+  9:()=>({title:'EINSTELLUNGEN',main:colorNames[state.color]||'CUSTOM LED',sub:`HELLIGKEIT ${Math.round(state.brightness*100)} % · ${state.effect.toUpperCase()}`})
+};
+function currentMs(){return state.mode==='system'?Date.now():state.manualMs}
+function pad(n){return String(n).padStart(2,'0')}
+function fmtClock(){const d=new Date(currentMs());return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+function fmtDate(d,short=false){return short?`${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`:d.toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}
+function fmtDuration(ms){ms=Math.max(0,ms);let h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000),t=Math.floor(ms%1000/10);return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(t)}`}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2100)}
+function updateProgram(){const p=programsContent[state.program]();$('#programName').textContent=names[state.program].toUpperCase();$('#miniScreen').innerHTML=`<div class="screen-top"><span>${p.title}</span><span>${fmtClock()}</span></div><div class="screen-main">${p.main}</div><div class="screen-sub">${p.sub}</div><div class="screen-sub" style="margin-top:12px;color:#6b9f91">◂  MENU  ▸</div>`;$('#clockReadout').textContent=fmtClock();$('#clockDate').textContent=fmtDate(new Date(currentMs()));$('#clockMode').textContent=state.mode==='system'?'SYSTEMZEIT':(state.paused?'SIMULATION PAUSIERT':`SIMULATION ${state.speed}×`);$('#heroLiveTime').textContent=fmtClock();$('#programControls').classList.toggle('hidden',![5,6].includes(state.program));$('#climateControls').classList.toggle('hidden',state.program!==2);$('#wifiControls').classList.toggle('hidden',state.program!==3);$$('[data-program]').forEach(b=>b.classList.toggle('active',Number(b.dataset.program)===state.program));}
+function setProgram(i){state.program=(i+names.length)%names.length;updateProgram();toast(`Display: ${names[state.program]}`)}
+function tapButton(i){if(i===0)setProgram(state.program-1);else if(i===2)setProgram(state.program+1);else setProgram(state.program===9?0:9)}
+function setColor(c){state.color=c;$('#customColor').value=c;$('#colorName').textContent=colorNames[c]||'Individuell';$$('.swatch').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color.toLowerCase()===c.toLowerCase())));updateProgram()}
+function setWood(w){state.wood=w;$$('[data-wood]').forEach(b=>b.classList.toggle('active',b.dataset.wood===w))}
+function setEffect(e){state.effect=e;state.night=e==='night';$$('[data-effect]').forEach(b=>b.classList.toggle('active',b.dataset.effect===e));state.brightness=e==='night'?.18:state.brightness;$('#brightness').value=Math.round(state.brightness*100);$('#brightValue').textContent=Math.round(state.brightness*100)+' %';updateProgram()}
+$('#systemTime').onclick=()=>{state.mode='system';state.paused=false;$('#timeToggle').textContent='Pause';updateProgram();toast('Zur Systemzeit gewechselt')};
+$('#timeToggle').onclick=()=>{if(state.mode==='system'){state.mode='manual';state.manualMs=Date.now()}state.paused=!state.paused;state.lastTick=performance.now();$('#timeToggle').textContent=state.paused?'Fortsetzen':'Pause';updateProgram()};
+$('#speed').onchange=e=>{state.speed=Number(e.target.value);updateProgram()};
+$('#setManual').onclick=()=>{const v=$('#manualTime').value;if(!v)return;const [h,m,s='0']=v.split(':');let d=new Date();d.setHours(+h,+m,+s,0);state.mode='manual';state.manualMs=d.getTime();state.paused=true;$('#timeToggle').textContent='Fortsetzen';updateProgram();toast('Simulationszeit gesetzt')};
+$('#brightness').oninput=e=>{state.brightness=+e.target.value/100;$('#brightValue').textContent=e.target.value+' %';if(state.effect==='night')state.effect='steady';updateProgram()};
+$$('.swatch').forEach(b=>b.onclick=()=>setColor(b.dataset.color));$('#customColor').oninput=e=>setColor(e.target.value);
+$$('[data-effect]').forEach(b=>b.onclick=()=>setEffect(b.dataset.effect));$$('[data-wood]').forEach(b=>b.onclick=()=>setWood(b.dataset.wood));
+$('#prevProgram').onclick=()=>tapButton(0);$('#nextProgram').onclick=()=>tapButton(2);$('#middleProgram').onclick=()=>tapButton(1);$$('[data-program]').forEach(b=>b.addEventListener('click',()=>setProgram(+b.dataset.program)));
+$('#timerStart').onclick=()=>{if(state.program!==5)setProgram(5);if(!state.timerRunning){if(state.timerRemaining<=0)state.timerRemaining=(+$('#timerM').value*60+ +$('#timerS').value)*1000;state.timerRunning=true;state.timerLast=performance.now();$('#timerStart').textContent='Pause'}else{state.timerRunning=false;$('#timerStart').textContent='Weiter'}updateProgram()};
+$('#timerReset').onclick=()=>{state.timerRunning=false;state.timerRemaining=(+$('#timerM').value*60+ +$('#timerS').value)*1000;$('#timerStart').textContent='Timer starten';updateProgram()};
+$('#stopwatchToggle').onclick=()=>{if(state.program!==6)setProgram(6);state.stopwatchRunning=!state.stopwatchRunning;state.stopwatchLast=performance.now();$('#stopwatchToggle').textContent=state.stopwatchRunning?'Stoppuhr Pause':'Stoppuhr Start';updateProgram()};
+$('#roomTemp').oninput=e=>{state.roomTemp=+e.target.value;$('#roomTempValue').textContent=state.roomTemp.toFixed(1).replace('.',',')+' °C';updateProgram()};$('#humidity').oninput=e=>{state.humidity=+e.target.value;$('#humidityValue').textContent=state.humidity+' %';updateProgram()};$('#wifiToggle').onclick=()=>{state.simWlan=!state.simWlan;$('#wifiToggle').textContent=state.simWlan?'WLAN trennen':'WLAN verbinden';updateProgram()};$('#wifiSignal').oninput=e=>{state.simSignal=+e.target.value;$('#wifiSignalValue').textContent=state.simSignal+' %';updateProgram()};
+$$('.module-card[data-program]').forEach(b=>b.addEventListener('click',()=>{setProgram(+b.dataset.program);activatePage('studio')}));
+const weatherCodes={0:'Klar',1:'Überwiegend klar',2:'Teilweise bewölkt',3:'Bedeckt',45:'Nebel',48:'Reifnebel',51:'Nieselregen',61:'Regen',71:'Schnee',80:'Regenschauer',95:'Gewitter'};
+$('#weatherLoad').onclick=async()=>{const btn=$('#weatherLoad');btn.disabled=true;$('#apiStatus').textContent='Lädt …';$('#apiMessage').textContent='Open-Meteo wird abgefragt …';try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=52.69&longitude=7.29&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&timezone=Europe%2FBerlin');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();const c=j.current;state.weather={temp:c.temperature_2m,humidity:c.relative_humidity_2m,wind:c.wind_speed_10m,description:weatherCodes[c.weather_code]||'Wetterdaten verfügbar'};$('#apiStatus').textContent='Live geladen';$('#apiMessage').textContent=`Open-Meteo · ${new Date(c.time).toLocaleString('de-DE')} · ${state.weather.description}, ${state.weather.temp} °C, ${state.weather.humidity} % rF`;setProgram(1);toast('Wetterdaten geladen')}catch(e){$('#apiStatus').textContent='Demo-Modus';$('#apiMessage').textContent='Open-Meteo nicht erreichbar. Es bleiben gekennzeichnete Beispieldaten aktiv.';state.weather=null;setProgram(1)}finally{btn.disabled=false;updateProgram()}};
+$('#fxLoad').onclick=async()=>{const btn=$('#fxLoad');btn.disabled=true;$('#apiStatus').textContent='Lädt …';try{const r=await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD,GBP,CHF');if(!r.ok)throw new Error('API error');const j=await r.json();state.fx=j.rates;$('#apiStatus').textContent='Live geladen';$('#apiMessage').textContent=`Frankfurter API · Stand ${j.date} · USD ${j.rates.USD}, GBP ${j.rates.GBP}, CHF ${j.rates.CHF}`;setProgram(8);toast('Wechselkurse geladen')}catch(e){state.fx=null;$('#apiStatus').textContent='Demo-Modus';$('#apiMessage').textContent='Wechselkurs-API nicht erreichbar. Demowerte bleiben sichtbar.';setProgram(8)}finally{btn.disabled=false;updateProgram()}};
+
+// Component explorer content
+const partData={
+ esp:['Steuerung / ESP32-Mikrocontroller','Das Herzstück der MIXIE-Uhr. Der Controller verarbeitet die Eingaben, steuert die adressierbaren LEDs und übernimmt die Kommunikation über WLAN. Im Projektantrag ist ein ESP32 vorgesehen; eine S3-Ausführung ist die aktuelle Konkretisierung.','Geplante Hardware'],
+ led:['Beleuchtung / WS2812B','Adressierbare RGB-LEDs ermöglichen es, die aktive Ziffernscheibe und den Doppelpunkt gezielt zu beleuchten. Farbwahl und Helligkeit sind in der Websimulation direkt gekoppelt.','Geplante Hardware'],
+ dht:['Sensorik / DHT22','Der Sensor erfasst die Raumtemperatur und relative Luftfeuchtigkeit. In der Websimulation sind diese Messwerte veränderbar und als simuliert gekennzeichnet.','Geplante Hardware'],
+ tft:['Bedienoberfläche / TFT-Display','Das Joy-IT 1,3-Zoll-IPS-Display ist für die Anzeige zusätzlicher Programme vorgesehen. Laut Projektantrag ist eine quadratische Aussparung von 34 × 34 mm geplant.','Geplante Hardware'],
+ acrylic:['Ziffernträger / Plexiglasscheiben','Jede der vier Ziffernpositionen besteht konstruktiv aus zehn transparenten Scheiben mit den Ziffern 0 bis 9. Die aktive Scheibe wird gezielt beleuchtet.','Geplante Konstruktion'],
+ case:['Gehäuse / PLA mit Holz-Klebefolie','Das Gehäuse wird 3D-gedruckt und mit Holz-Klebefolie gestaltet. Die Unterseite ist über einen verschraubten Deckel zugänglich.','Geplante Konstruktion'],
+ buttons:['Navigation / Drei Kurzhubtaster','Drei Kurzhubtaster sind im Projektantrag vorgesehen: links zurück, Mitte Menü beziehungsweise Bestätigung, rechts weiter. Die Websimulation bildet diese Bedienung nach.','Geplante Hardware'],
+ power:['Versorgung / USB-C mit 5 V','Die Stromversorgung ist über USB-C mit 5 V geplant. Das Bauteil DEBO USB-C F ist in der Materialplanung aufgeführt.','Geplante Hardware']
+};
+function choosePart(k){state.selectedPart=k;$$('[data-part]').forEach(b=>b.classList.toggle('active',b.dataset.part===k));const d=partData[k];$('#partInfo').innerHTML=`<div class="part-label">${d[0].split(' / ')[0]} / ${d[2]}</div><h3>${d[0].split(' / ')[1]}</h3><p>${d[1]}</p><span class="status-tag planned">${d[2]}</span>`;}
+// Compact handbook navigation: one complete chapter is visible at a time.
+const chapterMeta={home:['01','PRODUKTÜBERSICHT'],studio:['02','PRODUKTSTUDIO'],idee:['03','DIE IDEE'],funktionen:['04','FUNKTIONEN'],technik:['05','TECHNIK & AUFBAU'],modular:['06','MODULARITÄT'],projekt:['07','KOSTEN & BUDGET'],nachhaltigkeit:['08','NACHHALTIGKEIT'],roadmap:['09','PROJEKTFAHRPLAN']};
+function activatePage(id,scroll=true){
+  if(!chapterMeta[id])return;
+  $$('.page-section').forEach(sec=>{const on=sec.id===id;sec.classList.toggle('is-active',on);sec.setAttribute('aria-hidden',String(!on));});
+  $$('[data-page]').forEach(btn=>{const on=btn.dataset.page===id;btn.classList.toggle('active',on);if(on)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');});
+  const [num,label]=chapterMeta[id];$('#chapterCurrent').textContent=`${num} / ${label}`;$('#railCount').textContent=`${num} / 09`;
+  $('#railProgress').style.width=`${Number(num)/9*100}%`;
+  if(scroll)window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{if(typeof scenes!=='undefined')scenes.forEach(scene=>{scene.resize();scene.invalidate()});}));
+}
+$$('[data-page]').forEach(btn=>btn.addEventListener('click',()=>activatePage(btn.dataset.page)));
+window.activatePage=activatePage;
+
+$$('[data-part]').forEach(b=>b.onclick=()=>choosePart(b.dataset.part));
+$('#explodeRange').oninput=e=>{state.explode=+e.target.value/100;$('#explodeValue').textContent=e.target.value+' %';if(state.explode>.03&&!techScene.coverView){techScene.yaw=-.52;techScene.pitch=-.62;techScene.dist=14.6;techScene.target=[0,.82,0];techScene.coverView=true}else if(state.explode<=.03&&techScene.coverView){techScene.pitch=.38;techScene.target=[0,1.55,.05];techScene.coverView=false}techScene.invalidate()};
+
+// 3D canvas renderer: perspective-projected geometry, independently positioned acrylic plates and exploded component layers.
+const scenes=[];let globalClock=0;
+function hexToRgb(hex){const h=hex.replace('#','');return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function rgba(hex,a){const c=hexToRgb(hex);return `rgba(${c[0]},${c[1]},${c[2]},${a})`}
+function mixColor(hex,amount){const c=hexToRgb(hex).map(v=>Math.max(0,Math.min(255,Math.round(v+(amount*255)))));return `rgb(${c.join(',')})`}
+const woodPalettes={oak:['#8c6341','#b78958','#d1aa76','#6e4c34'],walnut:['#523a2d','#78533c','#9a6b4b','#3e2d25'],ash:['#c2a77e','#dfc99f','#ead9b6','#a98b63']};
+function seedRand(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+class Scene{
+ constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext('2d');this.yaw=.48;this.pitch=.34;this.dist=14.6;this.target=[0,1.55,.05];this.drag=null;this.explode=0;this.width=1;this.height=1;this.hit=[];this.dirty=true;this.resize();new ResizeObserver(()=>this.resize()).observe(canvas);this.bind();scenes.push(this)}
+ resize(){const r=this.canvas.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);this.canvas.width=Math.max(1,Math.round(r.width*dpr));this.canvas.height=Math.max(1,Math.round(r.height*dpr));this.ctx.setTransform(dpr,0,0,dpr,0,0);this.width=r.width;this.height=r.height;this.dirty=true}
+ invalidate(){this.dirty=true}
+ bind(){this.canvas.addEventListener('pointerdown',e=>{this.drag={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};this.canvas.setPointerCapture(e.pointerId);this.canvas.classList.add('dragging')});this.canvas.addEventListener('pointermove',e=>{if(!this.drag)return;const dx=e.clientX-this.drag.lastX,dy=e.clientY-this.drag.lastY;if(Math.abs(e.clientX-this.drag.x)+Math.abs(e.clientY-this.drag.y)>4)this.drag.moved=true;if(this.drag.moved){this.yaw+=dx*.009;this.pitch=Math.max(-1.18,Math.min(1.05,this.pitch+dy*.008));this.invalidate()}this.drag.lastX=e.clientX;this.drag.lastY=e.clientY});this.canvas.addEventListener('pointerup',e=>{if(this.drag&&!this.drag.moved){const rect=this.canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;const h=this.hit.find(t=>Math.hypot(x-t.x,y-t.y)<t.r);if(h){if(h.action==='button')tapButton(h.index);else if(h.action==='screen')setProgram((state.program+1)%names.length);else if(h.action==='part')choosePart(h.part)}}this.drag=null;this.canvas.classList.remove('dragging')});this.canvas.addEventListener('pointercancel',()=>{this.drag=null;this.canvas.classList.remove('dragging')});this.canvas.addEventListener('wheel',e=>{e.preventDefault();this.dist=Math.max(13.4,Math.min(25,this.dist+e.deltaY*.012));this.invalidate()},{passive:false})}
+ view(which){if(which==='front'){this.yaw=0.05;this.pitch=.12;this.dist=14.3;this.target=[0,1.6,0];this.coverView=false}else if(which==='top'){this.yaw=.45;this.pitch=.83;this.dist=14.5;this.target=[0,1.4,0];this.coverView=false}else if(which==='under'){this.yaw=-.55;this.pitch=-.83;this.dist=14.6;this.target=[0,.78,0];this.coverView=true}else if(which==='explode'){this.yaw=-.52;this.pitch=-.62;this.dist=14.6;this.target=[0,.82,0];this.coverView=true;this.explode=state.explode||.7}this.invalidate()}
+ project(p){const [tx,ty,tz]=this.target,cy=Math.cos(this.yaw),sy=Math.sin(this.yaw),cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tx+sy*cp*this.dist,ty+sp*this.dist,tz+cy*cp*this.dist];const fwd=[(tx-cam[0])/this.dist,(ty-cam[1])/this.dist,(tz-cam[2])/this.dist];const right=[cy,0,-sy];const up=[right[1]*fwd[2]-right[2]*fwd[1],right[2]*fwd[0]-right[0]*fwd[2],right[0]*fwd[1]-right[1]*fwd[0]];const v=[p[0]-cam[0],p[1]-cam[1],p[2]-cam[2]];const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];const z=dot(v,fwd);const focal=Math.min(this.width,this.height)*1.20;return {x:this.width/2+dot(v,right)*focal/Math.max(.1,z),y:this.height/2-dot(v,up)*focal/Math.max(.1,z),z,scale:focal/Math.max(.1,z)}}
+ render(){
+  if(!this.width||!this.height)return;
+  const c=this.ctx,w=this.width,h=this.height;
+  c.clearRect(0,0,w,h);this.hit=[];
+  const items=[],digitOverlays=[];
+  const addPoly=(pts,fill,stroke=null,alpha=1,glow=null,lw=1)=>{
+   const pp=pts.map(p=>this.project(p));if(pp.some(p=>!Number.isFinite(p.x)||p.z<.18))return;
+   items.push({z:pp.reduce((s,p)=>s+p.z,0)/pp.length,draw:()=>{c.save();c.globalAlpha=alpha;if(glow){c.shadowColor=glow.color;c.shadowBlur=glow.blur}c.beginPath();pp.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}c.restore()}})
+  };
+  const addLine=(a,b,color,width=1,alpha=1,glow=null)=>{
+   const p=this.project(a),q=this.project(b);if(p.z<.18||q.z<.18)return;
+   items.push({z:(p.z+q.z)/2,draw:()=>{c.save();c.globalAlpha=alpha;if(glow){c.shadowColor=glow.color;c.shadowBlur=glow.blur}c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();c.restore()}})
+  };
+  const addText=(p,text,worldSize,color,alpha=1,glow=null,font='Georgia')=>{
+   const q=this.project(p);if(q.z<.18)return;
+   items.push({z:q.z-.003,draw:()=>{c.save();c.globalAlpha=alpha;c.textAlign='center';c.textBaseline='middle';c.font=`${Math.max(7,worldSize*q.scale)}px ${font}`;if(glow){c.shadowColor=glow.color;c.shadowBlur=glow.blur}c.fillStyle=color;c.fillText(text,q.x,q.y);c.restore()}})
+  };
+  const addBox=(x0,x1,y0,y1,z0,z1,colors,omitBottom=false)=>{
+   const A=[x0,y0,z0],B=[x1,y0,z0],C=[x1,y1,z0],D=[x0,y1,z0],E=[x0,y0,z1],F=[x1,y0,z1],G=[x1,y1,z1],H=[x0,y1,z1];
+   addPoly([A,B,C,D],colors.back||colors.side);addPoly([B,F,G,C],colors.right||colors.side);addPoly([E,F,G,H],colors.front||colors.side);addPoly([A,E,H,D],colors.left||colors.side);addPoly([D,C,G,H],colors.top||colors.side);if(!omitBottom)addPoly([A,B,F,E],colors.bottom||colors.side)
+  };
+  const addCylinderY=(x,y,z,r,hh,body,top,edge=body)=>{
+   const n=18,lo=[],hi=[];for(let i=0;i<n;i++){const a=i*Math.PI*2/n;lo.push([x+Math.cos(a)*r,y,z+Math.sin(a)*r]);hi.push([x+Math.cos(a)*r,y+hh,z+Math.sin(a)*r])}
+   for(let i=0;i<n;i++){const j=(i+1)%n;addPoly([lo[i],lo[j],hi[j],hi[i]],i%4===0?edge:body)}addPoly(hi,top,rgba('#ffffff',.24),1,null,.65);
+   const ring=[];for(let i=0;i<=n;i++){const a=i*Math.PI*2/n;ring.push([x+Math.cos(a)*(r*.82),y+hh+.003,z+Math.sin(a)*(r*.82)])}for(let i=0;i<n;i++)addLine(ring[i],ring[i+1],'rgba(255,255,255,.25)',.65,.7)
+  };
+  const addRingOnFront=(cx,cy,z,rx,ry,color,alpha=.5)=>{const pts=[];for(let i=0;i<=42;i++){const a=i*Math.PI*2/42;pts.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,z])}for(let i=0;i<pts.length-1;i++)addLine(pts[i],pts[i+1],color,1,alpha)};
+  const addAcrylic=(x,z,active,digit,group)=>{
+   const y0=2.39+topShift,y1=3.65+topShift,hw=.405,th=.046,ch=.085;
+   const front=[[x-hw+ch,y0,z+th],[x+hw-ch,y0,z+th],[x+hw,y0+ch,z+th],[x+hw,y1-ch,z+th],[x+hw-ch,y1,z+th],[x-hw+ch,y1,z+th],[x-hw,y1-ch,z+th],[x-hw,y0+ch,z+th]];
+   const back=front.map(p=>[p[0],p[1],z-th]);
+   addPoly(back,'rgba(116,166,171,.11)','rgba(181,219,220,.43)',.72,null,.8);
+   for(let i=0;i<front.length;i++){const j=(i+1)%front.length;addPoly([back[i],back[j],front[j],front[i]],'rgba(135,184,190,.35)','rgba(207,236,231,.45)',.82,null,.7)}
+   addPoly(front,active?rgba(state.color,.17+.13*state.brightness):'rgba(145,198,202,.16)','rgba(220,243,239,.67)',active?.9:.7,{color:active?state.color:'#b7e7e4',blur:active?3:1},.9);
+   // Reflections make the polished plate edges and surface legible.
+   addLine([x-hw+.11,y0+.20,z+th+.004],[x-hw+.17,y1-.25,z+th+.004],'rgba(255,255,255,.72)',1.05,.48);
+   addLine([x-hw+.21,y1-.17,z+th+.004],[x+hw-.14,y1-.10,z+th+.004],'rgba(255,255,255,.7)',.75,.34);
+   addLine([x+hw-.035,y0+.16,z+th+.005],[x+hw-.035,y1-.16,z+th+.005],'rgba(226,250,247,.7)',.85,.58);
+   digitOverlays.push({group,active,digit,x,z:z+th+.01,y:3.02+topShift});
+  };
+  const wood=woodPalettes[state.wood],ex=this.explode||0,sep=ex*1.2;
+  const brightness=state.brightness*(state.effect==='pulse'?.72+Math.sin(globalClock*2.7)*.18:1)*(state.effect==='night'?.22:1);
+  const led=state.color,digits=digitsFromTime();
+  const topShift=sep*.64,bottomShift=sep*.18;
+  const frontCamera=Math.cos(this.yaw)*Math.cos(this.pitch)>.12;
+  const ey=.52+bottomShift,sy=.50+bottomShift;
+  // Subtle ground shadow, platform and four anti-slip feet.
+  addPoly([[-6.3,-.13,-3.6],[6.3,-.13,-3.6],[6.3,-.13,3.6],[-6.3,-.13,3.6]],'#17231e','#35463c',.48);
+  for(const x of [-3.8,3.8])for(const z of [-1.72,1.72]){
+   addBox(x-.43,x+.43,-.10+bottomShift,.13+bottomShift,z-.35,z+.35,{front:'#161c18',right:'#101713',left:'#101713',top:'#343b34',bottom:'#0c120f',side:'#171e19'});
+   addBox(x-.25,x+.25,.12+bottomShift,.19+bottomShift,z-.20,z+.20,{front:'#292d27',right:'#20251f',left:'#20251f',top:'#484c43',back:'#292d27',bottom:'#111713',side:'#292d27'});
+  }
+  // The enclosure is split into a deep lower chassis and a removable wooden top lid.
+  addBox(-4.65,4.65,.15+bottomShift,1.72+bottomShift,-2.25,2.25,{front:wood[1],right:wood[0],left:wood[0],top:wood[2],back:wood[1],bottom:'#382c22',side:wood[0]},ex>.04);
+  addBox(-4.65,4.65,1.72+topShift,2.19+topShift,-2.25,2.25,{front:wood[1],right:wood[0],left:wood[0],top:wood[2],back:wood[1],bottom:'#503b2b',side:wood[0]});
+  // In the assembled view a continuous veneer skin removes the false horizontal split.
+  if(ex<.025){
+   addPoly([[-4.645,.155+bottomShift,2.258],[4.645,.155+bottomShift,2.258],[4.645,2.185+topShift,2.258],[-4.645,2.185+topShift,2.258]],wood[1],'rgba(54,36,23,.32)',.995,null,.45);
+   addPoly([[-4.645,.155+bottomShift,-2.258],[4.645,.155+bottomShift,-2.258],[4.645,2.185+topShift,-2.258],[-4.645,2.185+topShift,-2.258]],wood[1],'rgba(54,36,23,.25)',.995,null,.4);
+   addPoly([[4.658,.155+bottomShift,-2.245],[4.658,.155+bottomShift,2.245],[4.658,2.185+topShift,2.245],[4.658,2.185+topShift,-2.245]],wood[0],'rgba(54,36,23,.25)',.995,null,.4);
+   addPoly([[-4.658,.155+bottomShift,-2.245],[-4.658,.155+bottomShift,2.245],[-4.658,2.185+topShift,2.245],[-4.658,2.185+topShift,-2.245]],wood[0],'rgba(54,36,23,.25)',.995,null,.4);
+  }
+  // Fine, irregular oak grain on the visible front and top veneer.
+  const rand=seedRand(2206);
+  for(let i=0;i<68;i++){
+   const y=.23+rand()*1.90+bottomShift,x=-4.5+rand()*8.45,len=.35+rand()*1.75;
+   const bend=(rand()-.5)*.045,clr=wood[i%4];
+   addLine([x,y,2.286],[Math.min(4.5,x+len),y+bend,2.286],(i%5===0?'#e7c18d':'#65472f'),.8+rand()*.7,.33+rand()*.24);
+  }
+  for(let i=0;i<54;i++){
+   const z=-2.08+rand()*4.16,x=-4.5+rand()*8.4,len=.8+rand()*2.8;
+   addLine([x,2.222+topShift,z],[Math.min(4.5,x+len),2.222+topShift,z+(rand()-.5)*.06],wood[(i+2)%4],.75+rand()*.55,.28+rand()*.20);
+  }
+  // Organic knot marks and subtle grain arcs on the front veneer.
+  addRingOnFront(-2.95,.91+bottomShift,2.292,.25,.095,wood[3],.68);
+  addRingOnFront(-2.95,.91+bottomShift,2.293,.16,.058,wood[2],.65);
+  addLine([-3.55,.93+bottomShift,2.263],[-3.20,.91+bottomShift,2.263],wood[3],1.0,.62);
+  addLine([-2.78,.91+bottomShift,2.263],[-2.42,.88+bottomShift,2.263],wood[3],1.0,.58);
+  // Bevel details, metal reveal and small joinery seams.
+  addLine([-4.48,.24+bottomShift,2.27],[4.48,.24+bottomShift,2.27],'#d2b88a',1.8,.74);
+  addLine([-4.45,2.185+topShift,-2.14],[4.45,2.185+topShift,-2.14],'rgba(245,221,183,.55)',.8,.42);
+  // Recessed top deck, warm retaining rails and four stacks of ten individually bevelled acrylic plates.
+  addPoly([[-4.38,2.207+topShift,-2.03],[4.38,2.207+topShift,-2.03],[4.38,2.207+topShift,2.03],[-4.38,2.207+topShift,2.03]],wood[2],'rgba(255,231,192,.65)',.62,null,1.1);
+  const topGrain=seedRand(993);
+  for(let i=0;i<92;i++){const z=-1.98+topGrain()*3.96,x=-4.35+topGrain()*8.25,len=.45+topGrain()*2.6;addLine([x,2.235+topShift,z],[Math.min(4.35,x+len),2.235+topShift,z+(topGrain()-.5)*.045],i%7===0?'#e8c99a':'#79593d',.5+topGrain()*.35,.19+topGrain()*.15)}
+  const xs=[-3.18,-1.08,1.08,3.18];
+  xs.forEach((x,g)=>{
+   const railY=2.255+topShift;
+   addBox(x-.51,x+.51,railY,railY+.07,-.98, .98,{front:'#17251f',right:'#111a15',left:'#111a15',top:'#35483d',back:'#26372e',bottom:'#101914',side:'#1d2c24'});
+   // Ten small addressable LED packages per digit position, coupled to the lower acrylic edges.
+   for(let n=0;n<10;n++){
+    const z=-.81+n*.18,active=n===digits[g],glow=active?brightness:.18;
+    addBox(x-.09,x+.09,railY+.07,railY+.12,z-.058,z+.058,{front:'#101713',right:'#080e0b',left:'#080e0b',top:'#7d8e7f',back:'#26342c',bottom:'#111713',side:'#17231d'});
+    addPoly([[x-.054,railY+.123,z-.042],[x+.054,railY+.123,z-.042],[x+.054,railY+.123,z+.042],[x-.054,railY+.123,z+.042]],active?rgba(led,.95):'rgba(220,226,210,.56)',active?rgba(led,.98):'rgba(220,226,210,.42)',1,active?{color:led,blur:10*glow}:null,.45);
+   }
+   addLine([x-.48,railY+.16,-.98],[x-.48,3.72+topShift,-.98],'#b68a5d',1.1,.8);
+   addLine([x+.48,railY+.16,-.98],[x+.48,3.72+topShift,-.98],'#b68a5d',1.1,.8);
+   for(let n=0;n<10;n++){const z=-.81+n*.18;addAcrylic(x,z,n===digits[g],n,g)}
+   // Clear upper comb keeps the ten thin plates aligned like a real assembly.
+   addBox(x-.53,x+.53,3.69+topShift,3.76+topShift,-1.02,1.02,{front:'#59432f',right:'#473727',left:'#473727',top:'#bd9a69',back:'#6d5339',bottom:'#483727',side:'#58432f'});
+   for(let j=0;j<5;j++)addLine([x-.42+j*.21,3.765+topShift,-.92],[x-.42+j*.21,3.765+topShift,.92],'rgba(237,214,178,.6)',.65,.5);
+  });
+  // Narrow acrylic colon carrier with two luminous points.
+  addPoly([[-.17,2.43+topShift,.86],[.17,2.43+topShift,.86],[.17,3.65+topShift,.86],[-.17,3.65+topShift,.86]],'rgba(177,220,218,.18)','rgba(221,246,241,.78)',.85,null,1.15);
+  addLine([-.13,2.5+topShift,.9],[-.13,3.57+topShift,.9],'rgba(255,255,255,.7)',.8,.5);
+  for(const y of [2.78,3.28]){
+   addCylinderY(0,y-.045,.91,.095,.09,rgba(led,.82),rgba(led,.98),'#fff0c8');
+   addPoly([[-.075,y,.918],[.075,y,.918],[.075,y+.04,.918],[-.075,y+.04,.918]],rgba(led,.45),rgba('#ffffff',.35),1,{color:led,blur:16*brightness},.7);
+  }
+  // Three tactile pushbuttons are mounted in real sockets in the top panel.
+  const bx=[.45,1.48,2.51];
+  bx.forEach((x,i)=>{
+   const z=1.48,y=2.195+topShift;
+   // Recessed mounting plate, square tactile-switch body and a raised key cap.
+   addBox(x-.205,x+.205,y,y+.045,z-.185,z+.185,{front:'#171d19',right:'#0d1510',left:'#0d1510',top:'#343d34',back:'#222a23',bottom:'#111713',side:'#1d261f'});
+   addBox(x-.145,x+.145,y+.045,y+.145,z-.135,z+.135,{front:'#242c26',right:'#111a14',left:'#111a14',top:'#667064',back:'#303a31',bottom:'#101711',side:'#252e27'});
+   addBox(x-.103,x+.103,y+.145,y+.255,z-.095,z+.095,{front:i===1?'#d9cfb8':'#c7b58f',right:'#8f846e',left:'#8f846e',top:i===1?'#f0e5cd':'#e0d0ad',back:'#a99b7d',bottom:'#746b59',side:'#b3a383'});
+   addLine([x-.068,y+.258,z-.06],[x+.055,y+.258,z-.06],'rgba(255,255,255,.66)',.85,.75);
+   addLine([x+.103,y+.16,z-.07],[x+.103,y+.24,z-.07],'rgba(255,255,255,.46)',.65,.55);
+   const p=this.project([x,y+.26,z]);this.hit.push({x:p.x,y:p.y,r:Math.max(15,20*p.scale),action:'button',index:i});
+  });
+  // TFT housing is a screwed-in module; the front glass is composited last to avoid depth-sort flicker.
+  const screenX=2.65,screenY=1.19+bottomShift,screenZ=2.35;
+  addBox(screenX-.69,screenX+.69,screenY-.69,screenY+.69,2.22,2.39,{front:'#292c28',right:'#171d19',left:'#171d19',top:'#8c7757',back:'#272d28',bottom:'#141a16',side:'#343a32'});
+  addLine([screenX-.58,screenY-.58,2.395],[screenX+.58,screenY-.58,2.395],'#b99b6d',1.15,.9);
+  addLine([screenX+.58,screenY-.58,2.395],[screenX+.58,screenY+.58,2.395],'#7a684e',1,.75);
+  for(const sx of [screenX-.53,screenX+.53])for(const sy of [screenY-.53,screenY+.53]){
+   const p=this.project([sx,sy,2.405]);this.hit.push({x:p.x,y:p.y,r:7,action:'screen'});
+  }
+  const pScreen=this.project([screenX,screenY,2.405]);this.hit.push({x:pScreen.x,y:pScreen.y,r:38,action:'screen'});
+  // Under-side lid, countersunk screws and internal mounting bosses.
+  addPoly([[-4.05,.105+bottomShift,-1.86],[4.05,.105+bottomShift,-1.86],[4.05,.105+bottomShift,1.86],[-4.05,.105+bottomShift,1.86]],'#51402f','#bd9869',.96,null,1.25);
+  for(const x of [-3.78,3.78])for(const z of [-1.58,1.58]){
+   addCylinderY(x,.09+bottomShift,z,.105,.025,'#666c68','#c1c6bb','#3e4540');
+   addLine([x-.055,.12+bottomShift,z],[x+.055,.12+bottomShift,z],'#424a44',1,.95);
+  }
+  // Exploded assembly: real-looking controller, DHT22 module, LED bars, TFT PCB, wiring and mounting hardware.
+  if(ex>.02){
+   // The lower housing is now a real service cavity: support rails leave the centre open for inspection.
+   addBox(-4.12,-3.86,.34+bottomShift,.47+bottomShift,-1.94,1.94,{front:'#26362e',right:'#17241d',left:'#17241d',top:'#536456',back:'#314238',bottom:'#1a261f',side:'#293b30'});
+   addBox(3.86,4.12,.34+bottomShift,.47+bottomShift,-1.94,1.94,{front:'#26362e',right:'#17241d',left:'#17241d',top:'#536456',back:'#314238',bottom:'#1a261f',side:'#293b30'});
+   addBox(-3.86,3.86,.34+bottomShift,.43+bottomShift,-1.94,-1.76,{front:'#26362e',right:'#17241d',left:'#17241d',top:'#536456',back:'#314238',bottom:'#1a261f',side:'#293b30'});
+   addBox(-3.86,3.86,.34+bottomShift,.43+bottomShift,1.76,1.94,{front:'#26362e',right:'#17241d',left:'#17241d',top:'#536456',back:'#314238',bottom:'#1a261f',side:'#293b30'});
+   // Brass-toned internal standoffs and screw bosses.
+   for(const x of [-.90,.90])for(const z of [.18,1.44])addCylinderY(x,.44+bottomShift,z,.075,.10,'#555d53','#c3a36a','#343c35');
+   for(const x of [-2.86,-2.20])for(const z of [1.18,1.66])addCylinderY(x,.44+bottomShift,z,.055,.10,'#555d53','#c3a36a','#343c35');
+   // A narrow inner gasket makes the open bottom aperture read as a manufactured enclosure.
+   const rimY=.158+bottomShift;
+   addLine([-4.18,rimY,-1.98],[4.18,rimY,-1.98],'#b99b6d',1.25,.78);
+   addLine([-4.18,rimY,1.98],[4.18,rimY,1.98],'#b99b6d',1.25,.78);
+   addLine([-4.18,rimY,-1.98],[-4.18,rimY,1.98],'#b99b6d',1.25,.78);
+   addLine([4.18,rimY,-1.98],[4.18,rimY,1.98],'#b99b6d',1.25,.78);
+   // LED driver strips, still physically tied to the acrylic stacks.
+   xs.forEach((x,g)=>{
+    addBox(x-.48,x+.48,2.30+topShift,2.39+topShift,-1.02,1.02,{front:'#15221d',right:'#0e1712',left:'#0e1712',top:'#344b3e',back:'#203127',bottom:'#101a15',side:'#17271e'});
+    for(let n=0;n<10;n++){const z=-.81+n*.18;addBox(x-.065,x+.065,2.395+topShift,2.425+topShift,z-.052,z+.052,{front:'#121713',right:'#080d0a',left:'#080d0a',top:'#d0cfc0',back:'#25352b',bottom:'#111713',side:'#19251d'});addPoly([[x-.035,2.427+topShift,z-.03],[x+.035,2.427+topShift,z-.03],[x+.035,2.427+topShift,z+.03],[x-.035,2.427+topShift,z+.03]],rgba(led,.9),null,1,{color:led,blur:7*brightness})}
+   });
+   // ESP32-S3 development board: PCB, RF shield, antenna trace, headers, pins, USB-C and passive components.
+   const by=ey;
+   addBox(-1.02,1.02,by,by+.105,.10,1.52,{front:'#10372c',right:'#0b211a',left:'#0b211a',top:'#1d634c',back:'#164132',bottom:'#091b14',side:'#12402f'});
+   addLine([-1,by+.11,.14],[1,by+.11,.14],'#b7bda0',.85,.65);addLine([-1,by+.11,1.48],[1,by+.11,1.48],'#b7bda0',.85,.65);
+   // Header sockets and gold pins along both long edges.
+   for(let i=0;i<14;i++){const x=-.84+i*.129;for(const z of [.28,1.24]){addBox(x-.043,x+.043,by+.105,by+.17,z-.075,z+.075,{front:'#111814',right:'#080d0a',left:'#080d0a',top:'#222a24',back:'#171d18',bottom:'#0c110e',side:'#151d17'});addCylinderY(x,by+.16,z,.025,.13,'#a78039','#e1bf69','#6f5229')}}
+   // RF can, radio module and antenna.
+   addBox(-.42,.52,by+.11,by+.28,.48,1.32,{front:'#9da7a0',right:'#697670',left:'#697670',top:'#c6cec5',back:'#929e95',bottom:'#657269',side:'#86938a'});
+   addLine([-.28,by+.285,.64],[.36,by+.285,.64],'#58625c',.75,.85);addText([.05,by+.29,.90],'ESP32-S3',.115,'#37443d',.94,null,'Arial');
+   for(let i=0;i<7;i++)addLine([.57+i*.045,by+.115,1.30],[.57+i*.045,by+.115,1.42],'#d9b66f',1.1,.85);
+   addBox(-1.07,-.74,by+.08,by+.31,.63,1.18,{front:'#9ca49d',right:'#5b6760',left:'#5b6760',top:'#d0d5cf',back:'#85918a',bottom:'#59635d',side:'#8d9991'});
+   addPoly([[-1.035,by+.315,.68],[-.775,by+.315,.68],[-.775,by+.315,1.10],[-1.035,by+.315,1.10]],'#111a17','#7b8b83',1,null,.8);
+   // Visible small passives and status LED on the PCB.
+   for(let i=0;i<7;i++)addBox(-.62+i*.16,-.55+i*.16,by+.112,by+.145,.40,.50,{front:'#d0c8a9',right:'#7f806c',left:'#7f806c',top:'#efe2c5',back:'#c8bea0',bottom:'#625f50',side:'#a79d80'});
+   addCylinderY(.79,by+.11,1.30,.045,.055,'#1d2922','#79d9a8','#101a14');
+   addText([0,by+.31,1.53],'ESP32-S3 DEVKIT',.12,'#e1d5b9',.9,null,'Arial');
+   // DHT22 module: deliberately offset to the left side of the cavity so it remains visible beside the ESP32 and TFT.
+   addBox(-3.00,-2.05,sy,sy+.10,1.08,1.78,{front:'#124031',right:'#0a2119',left:'#0a2119',top:'#1c674a',back:'#174332',bottom:'#0a1a14',side:'#12402e'});
+   addBox(-2.88,-2.17,sy+.11,sy+.88,1.16,1.70,{front:'#c9c5b2',right:'#a39d88',left:'#a39d88',top:'#e7e2d0',back:'#b4ae9a',bottom:'#8d8978',side:'#b7b19e'});
+   // Front grille with repeated vent slots and softly rounded edge highlights.
+   for(let j=0;j<7;j++){const yy=sy+.23+j*.085;addLine([-2.77,yy,1.708],[-2.23,yy,1.708],'#777b70',1.2,.72);addLine([-2.75,yy+.018,1.710],[-2.25,yy+.018,1.710],'rgba(255,255,255,.7)',.6,.7)}
+   for(let i=0;i<4;i++){const x=-2.77+i*.16;addCylinderY(x,sy-.19,1.43,.025,.20,'#a9a99d','#d5d4c8','#6b716a')}
+   addText([-2.50,sy+.93,1.43],'DHT22',.105,'#e4deca',.95,null,'Arial');
+   // TFT rear board with controller IC and connector, visibly behind the front display.
+   addBox(3.35,4.35,.70+bottomShift,1.68+bottomShift,1.30,1.60,{front:'#10392f',right:'#0b2119',left:'#0b2119',top:'#1c5b47',back:'#174033',bottom:'#0a1a14',side:'#164132'});
+   addBox(3.60,4.03,.91+bottomShift,1.42+bottomShift,1.14,1.31,{front:'#202b29',right:'#111b18',left:'#111b18',top:'#727d79',back:'#35413c',bottom:'#101815',side:'#293b34'});
+   addBox(4.10,4.25,.91+bottomShift,.99+bottomShift,1.35,1.56,{front:'#aaa99c',right:'#747b72',left:'#747b72',top:'#ddd8c9',back:'#8c9188',bottom:'#60665e',side:'#9b9e91'});
+   for(let i=0;i<6;i++)addLine([3.48+i*.13,.73+bottomShift,1.61],[3.48+i*.13,.84+bottomShift,1.61],'#d6b66e',1.1,.8);
+   const tY=1.22+bottomShift;
+   addPoly([[3.48,tY-.30,1.615],[4.22,tY-.30,1.615],[4.22,tY+.30,1.615],[3.48,tY+.30,1.615]],'#0a1a1e','#98a99e',1,null,1.05);
+   addPoly([[3.54,tY-.25,1.621],[4.16,tY-.25,1.621],[4.16,tY+.25,1.621],[3.54,tY+.25,1.621]],'#102c30','#315d55',.98,null,.7);
+   addLine([3.58,tY+.20,1.626],[3.82,tY+.23,1.626],'rgba(255,255,255,.65)',.8,.65);
+   addText([3.85,tY,1.628],'IPS 240 × 240',.07,'#b4e5d6',.82,null,'Arial');
+   // USB-C power breakout and connector, separate from the MCU for a clear component story.
+   addBox(-4.18,-3.15,.91+bottomShift,1.17+bottomShift,1.18,1.94,{front:'#1a2b25',right:'#0c1712',left:'#0c1712',top:'#40564a',back:'#21372d',bottom:'#101a15',side:'#26382e'});
+   addBox(-4.28,-4.12,.92+bottomShift,1.20+bottomShift,1.37,1.75,{front:'#a9b5b1',right:'#5e706a',left:'#5e706a',top:'#d0d7d1',back:'#899792',bottom:'#53625d',side:'#8a9993'});
+   addPoly([[-4.25,.99+bottomShift,1.76],[-4.14,.99+bottomShift,1.76],[-4.14,1.11+bottomShift,1.76],[-4.25,1.11+bottomShift,1.76]],'#111b19','#d3ded7',.96,null,.7);
+   // Flexible wiring harness from ESP32 to LEDs, sensor and TFT.
+   for(let i=0;i<4;i++){const x=xs[i];for(let j=0;j<2;j++){const z=-.13+j*.22;addLine([.25,by+.12,1.25],[x,2.43+topShift,z],j?'#d7b36f':'#88c8b7',1.8,.88);addLine([x,2.43+topShift,z],[x,2.31+topShift,z],j?'#d7b36f':'#88c8b7',1.2,.86)}}
+   addLine([.85,by+.12,1.25],[-2.48,sy+.15,1.20],'#d5b46e',1.25,.84);
+   addLine([.75,by+.12,1.42],[3.38,1.33+bottomShift,1.30],'#8bcabb',1.25,.82);
+   // Hinged bottom service cover: the rear edge stays attached while the front edge opens down.
+   const coverY=.105+bottomShift,coverAngle=ex*.36;
+   const coverPoint=(x,z)=>[x,coverY-Math.sin(coverAngle)*(z+1.98),-1.98+Math.cos(coverAngle)*(z+1.98)];
+   const coverPts=[coverPoint(-4.13,-1.98),coverPoint(4.13,-1.98),coverPoint(4.13,1.98),coverPoint(-4.13,1.98)];
+   addPoly(coverPts,'#59432f','#d0a875',.99,null,1.5);
+   addLine(coverPoint(-3.8,-1.7),coverPoint(3.8,-1.7),'rgba(244,215,173,.58)',1,.7);
+   // Four visible captive screws follow the tilted cover plane.
+   for(const x of [-3.78,3.78])for(const z of [-1.62,1.62]){const q=coverPoint(x,z);addCylinderY(q[0],q[1]-.02,q[2],.09,.028,'#727a72','#d1d6ca','#454c46')}
+   // Two brass hinge barrels at the rear edge make the opening mechanism legible.
+   for(const x of [-3.3,3.3])addCylinderY(x,coverY-.02,-1.91,.085,.12,'#666d64','#c8a86f','#343b35');
+  }
+  // Render all physical geometry from far to near.
+  items.sort((a,b)=>b.z-a.z);for(const item of items)item.draw();
+  // Draw the visible casing silhouette last: outlines can no longer disappear behind a later face.
+  const drawEdgeNow=(p1,p2,color,width,alpha)=>{const a=this.project(p1),b=this.project(p2);if(a.z<.18||b.z<.18)return;c.save();c.globalAlpha=alpha;c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke();c.restore()};
+  const zFace=Math.cos(this.yaw)>=0?2.258:-2.258,xFace=Math.sin(this.yaw)>=0?4.658:-4.658;
+  const y0=.15+bottomShift,y1=2.19+topShift;
+  const frontEdges=[[[-4.65,y0,zFace],[4.65,y0,zFace]],[[-4.65,y1,zFace],[4.65,y1,zFace]],[[-4.65,y0,zFace],[-4.65,y1,zFace]],[[4.65,y0,zFace],[4.65,y1,zFace]]];
+  const sideEdges=[[[xFace,y0,-2.25],[xFace,y0,2.25]],[[xFace,y1,-2.25],[xFace,y1,2.25]],[[xFace,y0,-2.25],[xFace,y1,-2.25]],[[xFace,y0,2.25],[xFace,y1,2.25]]];
+  for(const edge of [...frontEdges,...sideEdges])drawEdgeNow(edge[0],edge[1],'#2d2118',2.2,.88);
+  for(const edge of [frontEdges[1],sideEdges[1]])drawEdgeNow(edge[0],edge[1],'rgba(232,198,150,.78)',.7,.58);
+  // A soft inner shadow on the open service aperture reinforces the wall thickness.
+  if(this===techScene&&ex>.06){
+   const yy=.158+bottomShift;
+   const aperture=[[ -4.18,yy,-1.98],[4.18,yy,-1.98],[4.18,yy,1.98],[-4.18,yy,1.98]];
+   for(let i=0;i<4;i++)drawEdgeNow(aperture[i],aperture[(i+1)%4],'rgba(13,20,16,.9)',1.8,.85);
+  }
+  // Numerals are mounted on the acrylic surfaces, with the current digit receiving the LED light.
+  if(frontCamera){
+   digitOverlays.sort((a,b)=>a.z-b.z);
+   digitOverlays.forEach(d=>{
+    const q=this.project([d.x,d.y,d.z]);if(q.z<.18)return;
+    c.save();c.textAlign='center';c.textBaseline='middle';c.font=`${Math.max(10,.62*q.scale)}px Georgia,serif`;
+    if(d.active){c.shadowColor=led;c.shadowBlur=16*brightness;c.fillStyle=mixColor(led,.32);c.globalAlpha=Math.max(.9,brightness);}
+    else{c.fillStyle='#d5e6dd';c.globalAlpha=.12;}
+    c.fillText(String(d.digit),q.x,q.y);c.restore();
+   });
+   // Front-mounted TFT: real glass quad plus content mapped into its local plane.
+   const a=this.project([screenX-.57,screenY-.56,2.405]),b=this.project([screenX+.57,screenY-.56,2.405]),d=this.project([screenX-.57,screenY+.56,2.405]),e=this.project([screenX+.57,screenY+.56,2.405]);
+   if([a,b,d,e].every(p=>p.z>.18)){
+    c.save();c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.lineTo(e.x,e.y);c.lineTo(d.x,d.y);c.closePath();
+    const glass=c.createLinearGradient(d.x,d.y,b.x,b.y);glass.addColorStop(0,'#183238');glass.addColorStop(.38,'#071419');glass.addColorStop(1,'#0b2024');c.fillStyle=glass;c.fill();c.strokeStyle='rgba(146,191,177,.9)';c.lineWidth=1.25;c.stroke();
+    // The affine plane transform makes every glyph follow the mounted display as the model rotates.
+    const SW=300,SH=300;
+    c.save();
+    c.transform((e.x-d.x)/SW,(e.y-d.y)/SW,(a.x-d.x)/SH,(a.y-d.y)/SH,d.x,d.y);
+    c.beginPath();c.rect(0,0,SW,SH);c.clip();
+    const sg=c.createLinearGradient(0,0,SW,SH);sg.addColorStop(0,'rgba(91,204,182,.12)');sg.addColorStop(.52,'rgba(6,23,27,.02)');sg.addColorStop(1,'rgba(0,0,0,.24)');c.fillStyle=sg;c.fillRect(0,0,SW,SH);
+    // Fine pixel grid and a restrained status header add TFT depth without visual noise.
+    c.fillStyle='rgba(121,208,186,.07)';for(let yy=10;yy<SH;yy+=6)for(let xx=10;xx<SW;xx+=6)c.fillRect(xx,yy,1.1,1.1);
+    const dsp=programsContent[state.program]();
+    c.textAlign='left';c.textBaseline='middle';c.shadowColor='#69d9bf';c.shadowBlur=6;c.fillStyle='#a7f0dc';c.font='bold 22px Arial';c.fillText(String(dsp.title||'MIXIE').slice(0,20),22,48);
+    c.shadowBlur=0;c.strokeStyle='rgba(139,211,197,.30)';c.lineWidth=1;c.beginPath();c.moveTo(20,76);c.lineTo(280,76);c.stroke();
+    const mainText=String(dsp.main||'').slice(0,16);let mainFont=54;c.font=`bold ${mainFont}px Arial`;while(c.measureText(mainText).width>256&&mainFont>26){mainFont-=2;c.font=`bold ${mainFont}px Arial`;}c.shadowColor='#b8ffe8';c.shadowBlur=11;c.fillStyle='#e7fff7';c.font=`bold ${mainFont}px Arial`;c.fillText(mainText,22,151);
+    c.shadowBlur=1;c.fillStyle='#a0d4c6';c.font='18px Arial';c.fillText(String(dsp.sub||'').slice(0,28),22,226);
+    // Glass reflection is part of the display plane and therefore rotates with the housing.
+    c.globalAlpha=.16;c.fillStyle='#ffffff';c.beginPath();c.moveTo(0,0);c.lineTo(76,0);c.lineTo(158,300);c.lineTo(84,300);c.closePath();c.fill();
+    c.globalAlpha=.18;c.fillStyle='#c9fff0';c.fillRect(18,16,2,268);
+    c.restore();
+    // Four bezel screws remain at the corners of the physical frame.
+    for(const p of [a,b,d,e]){c.beginPath();c.arc(p.x,p.y,1.7,0,Math.PI*2);c.fillStyle='#c2a678';c.fill();c.beginPath();c.moveTo(p.x-1,p.y);c.lineTo(p.x+1,p.y);c.strokeStyle='#51432f';c.lineWidth=.55;c.stroke()}
+    c.restore();
+   }
+  }
+  // Technical callouts are placed above the model, with the components now individually recognisable.
+  if(this===techScene&&state.explode>.08){
+   const points={esp:[0,ey+.25,.82],led:[1.08,2.43+topShift,0],dht:[-2.50,sy+.91,1.43],tft:[3.85,1.19+bottomShift,1.48],acrylic:[1,3.44+topShift,.4],case:[3.4,1.55,2.25],buttons:[1.48,2.40+topShift,1.48],power:[-4.18,1.05+bottomShift,1.55]};
+   const labels={esp:'ESP32-S3',led:'WS2812B',dht:'DHT22',tft:'TFT IPS',acrylic:'ACRYL',case:'PLA-GEHÄUSE',buttons:'KURZHUBTASTER',power:'USB-C'};
+   Object.entries(points).forEach(([key,point])=>{const p=this.project(point);if(p.z<.18)return;this.hit.push({x:p.x,y:p.y,r:20,action:'part',part:key});if(key===state.selectedPart){c.save();c.strokeStyle='rgba(158,219,210,.9)';c.setLineDash([3,3]);c.beginPath();c.arc(p.x,p.y,13,0,Math.PI*2);c.stroke();c.setLineDash([]);c.fillStyle='#9edbd2';c.font='10px Arial';c.fillText(labels[key],p.x+16,p.y-12);c.restore()}})
+  }
+  // Warm studio light and subtle vignette.
+  const grd=c.createRadialGradient(w*.52,h*.72,5,w*.52,h*.72,Math.max(w,h)*.58);grd.addColorStop(0,'rgba(215,174,113,.12)');grd.addColorStop(1,'rgba(14,22,18,0)');c.fillStyle=grd;c.fillRect(0,0,w,h);
+  this.dirty=false;
+ }
+}
+const heroScene=new Scene($('#heroCanvas')),studioScene=new Scene($('#studioCanvas')),techScene=new Scene($('#techCanvas')),pitchScene=new Scene($('#pitchCanvas'));
+activatePage('home',false);
+heroScene.view('front');heroScene.yaw=.48;heroScene.pitch=.36;studioScene.yaw=.48;studioScene.pitch=.38;techScene.yaw=.48;techScene.pitch=.38;pitchScene.yaw=.48;pitchScene.pitch=.38;
+$$('[data-view]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.view;[heroScene,studioScene,techScene,pitchScene].forEach(s=>s.view(v));if(v==='explode'){state.explode=Math.max(state.explode,.65);$('#explodeRange').value=Math.round(state.explode*100);$('#explodeValue').textContent=Math.round(state.explode*100)+' %';techScene.explode=state.explode;techScene.invalidate()}}));
+function digitsFromTime(){const s=fmtClock().replaceAll(':','');return s.slice(0,4).split('').map(Number)}
+function renderLoop(ts){globalClock=ts/1000;const now=performance.now();if(state.mode==='manual'&&!state.paused){state.manualMs+=(now-state.lastTick)*state.speed}state.lastTick=now;if(state.timerRunning){state.timerRemaining-=now-state.timerLast;state.timerLast=now;if(state.timerRemaining<=0){state.timerRemaining=0;state.timerRunning=false;$('#timerStart').textContent='Timer starten';toast('Timer abgelaufen')}}else state.timerLast=now;if(state.stopwatchRunning){state.stopwatchMs+=now-state.stopwatchLast;state.stopwatchLast=now}else state.stopwatchLast=now;
+  const stamp=Math.floor(now/140);if(stamp!==renderLoop.lastStamp){renderLoop.lastStamp=stamp;updateProgram();scenes.forEach(s=>{s.explode=s===techScene?state.explode:0;s.render()})}else{scenes.filter(s=>s.dirty).forEach(s=>{s.explode=s===techScene?state.explode:0;s.render()})}requestAnimationFrame(renderLoop)}requestAnimationFrame(renderLoop);
+
+// Pitch mode: nine grounded beats following the required investment-pitch structure.
+const pitchSteps=[
+ ['Die Zeit, neu gedacht.','MIXIE interpretiert die Anmutung klassischer Nixie-Uhren neu: transparente Ziffernscheiben, gezieltes LED-Licht und ein intelligenter Kern.'],
+ ['Ein Designobjekt mit Aufgabe.','Viele digitale Uhren zeigen die Zeit funktional, aber ohne eigenen Charakter. MIXIE verbindet eine gut ablesbare Uhr mit einem eigenständigen Retro-Futurismus.'],
+ ['So funktioniert die Anzeige.','Vier Ziffernpositionen zeigen Stunden und Minuten. Jede Position besteht aus zehn hintereinander angeordneten Scheiben von 0 bis 9; nur die passende Ziffer wird beleuchtet.'],
+ ['Mehr als ein Zeitmesser.','Das TFT-Display erweitert die Hauptanzeige um Wetter, Raumklima, WLAN-Status, Datum und ein Einstellungsmenü. Die Bedienung erfolgt über drei Kurzhubtaster.'],
+ ['Technik, die zusammenspielt.','ESP32, WS2812B-LEDs, DHT22, TFT-Display und USB-C bilden die geplante technische Basis. Arduino IDE, TFT_eSPI, WiFiManager, NTP und Open-Meteo sind im Projektantrag vorgesehen.'],
+ ['Ein nachvollziehbarer Kostenplan.','Die Schule trägt laut Antrag 41,93 €. Der bereits privat vorhandene ESP32 hat einen Wert von 9,29 €. Der Gesamtmaterialwert beträgt 50,68 €.'],
+ ['Modular und reparierbar.','Die Elektronik bleibt über einen verschraubten Gehäusedeckel zugänglich. Softwaremodule können ergänzt und Komponenten bei Bedarf ausgetauscht werden.'],
+ ['Risiken mit Plan B.','Lieferverzögerungen, die Abstimmung der Lichtwirkung und API-Ausfälle sind bekannte Risiken. Dafür sind alternative Beschaffung, iterative Tests und lokale Demo-Funktionen vorgesehen.'],
+ ['Unser Ziel: ein echtes Produkt.','Der Projektzeitraum läuft vom 31.08.2026 bis zum 04.06.2027. Aus Planung und Konstruktion soll Schritt für Schritt eine funktionierende, dokumentierte MIXIE-Uhr werden.']
+];let pitchIndex=0;
+function renderPitch(){const d=pitchSteps[pitchIndex];$('#pitchCount').textContent=`${String(pitchIndex+1).padStart(2,'0')} / ${String(pitchSteps.length).padStart(2,'0')}`;$('#pitchHeading').textContent=d[0];$('#pitchText').textContent=d[1];$('#pitchDots').innerHTML=pitchSteps.map((_,i)=>`<button class="${i===pitchIndex?'active':''}" data-pitch="${i}" aria-label="Pitch-Abschnitt ${i+1}"></button>`).join('');$$('[data-pitch]').forEach(b=>b.onclick=()=>{pitchIndex=+b.dataset.pitch;renderPitch()});$('#pitchPrev').disabled=pitchIndex===0;$('#pitchNext').textContent=pitchIndex===pitchSteps.length-1?'Pitch beenden':'Weiter';}
+function openPitch(){pitchIndex=0;renderPitch();document.body.classList.add('pitching');pitchScene.resize();pitchScene.invalidate();$('#pitchClose').focus()}
+function closePitch(){document.body.classList.remove('pitching');$('#pitchOpen').focus()}
+$('#pitchOpen').onclick=openPitch;$('#pitchClose').onclick=closePitch;$('#pitchNext').onclick=()=>{if(pitchIndex===pitchSteps.length-1)closePitch();else{pitchIndex++;renderPitch()}};$('#pitchPrev').onclick=()=>{pitchIndex=Math.max(0,pitchIndex-1);renderPitch()};document.addEventListener('keydown',e=>{if(document.body.classList.contains('pitching')){if(e.key==='ArrowRight')$('#pitchNext').click();if(e.key==='ArrowLeft')$('#pitchPrev').click();if(e.key==='Escape')closePitch()}});
+// Initial UI setup.
+updateProgram();choosePart('esp');setColor(state.color);$('#brightValue').textContent='78 %';
+</script>
+</body>
+</html>
