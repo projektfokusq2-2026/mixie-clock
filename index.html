@@ -139,7 +139,7 @@ h3{font-size:19px;font-weight:550;letter-spacing:-.02em}
 .spec span{font-size:10px;color:#aab5ac}
 .budget-layout{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:start}
 .budget-bars{display:grid;gap:19px;margin-top:26px}
-.bar-head{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}
+.bar-{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}
 .bar{height:8px;background:#34443a;border-radius:99px;overflow:hidden}
 .bar>span{display:block;height:100%;background:var(--brass);border-radius:99px}
 .budget-total{display:flex;align-items:baseline;gap:10px;margin-top:26px}
@@ -167,7 +167,7 @@ h3{font-size:19px;font-weight:550;letter-spacing:-.02em}
 .pitch-overlay{display:none;position:fixed;inset:0;z-index:50;background:rgba(11,17,14,.97);padding:clamp(18px,4vw,54px);grid-template-rows:auto 1fr auto;gap:18px}
 body.pitching .pitch-overlay{display:grid}
 body.pitching .topbar,body.pitching .handbook-shell{visibility:hidden}
-.pitch-head{display:flex;align-items:center;justify-content:space-between}
+.pitch-{display:flex;align-items:center;justify-content:space-between}
 .pitch-title{font:400 24px Georgia,serif;color:var(--oak-light)}
 .pitch-body{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center;max-width:1200px;width:100%;margin:auto}
 .pitch-count{color:var(--brass);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
@@ -205,9 +205,9 @@ body{background:radial-gradient(ellipse at 82% 8%,rgba(160,105,66,.13),transpare
 .top-status .live-dot{background:#c0c6a5;box-shadow:0 0 10px rgba(192,198,165,.65)}
 .handbook-shell{display:grid;grid-template-columns:230px minmax(0,1fr);align-items:stretch;max-width:1800px;margin:0 auto;min-height:calc(100vh - 74px)}
 .chapter-rail{position:sticky;top:74px;height:calc(100vh - 74px);min-height:560px;align-self:start;padding:28px 14px 18px 18px;background:linear-gradient(180deg,rgba(57,40,31,.94),rgba(40,29,23,.97));border-right:1px solid rgba(226,192,151,.13);display:flex;flex-direction:column;z-index:15}
-.rail-heading{padding:0 12px 23px;border-bottom:1px solid rgba(239,222,199,.12)}
+.rail-ing{padding:0 12px 23px;border-bottom:1px solid rgba(239,222,199,.12)}
 .rail-kicker{display:block;color:var(--brass);font-size:9px;letter-spacing:.18em;margin-bottom:9px}
-.rail-heading strong{display:block;font:400 25px/1.1 Georgia,serif;color:#f0e2d0}
+.rail-ing strong{display:block;font:400 25px/1.1 Georgia,serif;color:#f0e2d0}
 .rail-caption{display:block;color:#a99482;font-size:10px;line-height:1.55;margin-top:8px;max-width:175px}
 .chapter-list{display:grid;gap:5px;padding-top:18px}
 .chapter-link{width:100%;display:grid;grid-template-columns:27px 1fr 15px;align-items:center;gap:8px;text-align:left;background:transparent;border:1px solid transparent;border-left:2px solid transparent;border-radius:9px;color:#c7b8a8;padding:11px 9px;font-size:11px;transition:background .22s,border-color .22s,color .22s,transform .22s,box-shadow .22s}
@@ -344,6 +344,7 @@ h1,h2,.display-font{color:#f2e7d8}
 
 </style>
 </head>
+<link rel="icon" type="image/png" href="icon.png">
 <body>
 <header class="topbar">
   <a class="brand" href="#home" aria-label="MIXIE Startseite" data-page="home"><div class="brand-mark"><span>M</span></div><div><div class="brand-name">MIXIE</div><div class="brand-sub">The modern nixie clock</div></div></a>
